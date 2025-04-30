@@ -76,7 +76,7 @@ evaluateStatement
     ;
 
 evaluateBranch
-    : WHEN expression (statement)+ ID PERIOD
+    : WHEN expression (statement)+
     ;
 
 loopStatement
