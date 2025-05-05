@@ -157,6 +157,37 @@ public class BabyCobolParserTest {
         assertTrue(tree.toStringTree(parser).contains("DIVISION"));
     }
 
+    // Test the EVALUATE statement
+    @Test
+    public void testEvaluateStatement() throws Exception {
+        String input =
+                "EVALUATE VAR1\n" +
+                        "    WHEN 'x' PERFORM TASK1.\n" +
+                        "    WHEN 'y' PERFORM TASK2.\n" +
+                        "END-EVALUATE.\n";
+        ParseTree tree = parseInput(input);
+
+        System.out.println("Parsed tree for EVALUATE statement:");
+        System.out.println(tree.toStringTree(parser));
+
+        assertTrue(tree.toStringTree(parser).contains("evaluateStatement"));
+    }
+
+    // Test the LOOP statement
+    @Test
+    public void testLoopStatement() throws Exception {
+        String input =
+                "LOOP\n" +
+                        "    PERFORM TASK3.\n" +
+                        "END-LOOP.\n";
+        ParseTree tree = parseInput(input);
+
+        System.out.println("Parsed tree for LOOP statement:");
+        System.out.println(tree.toStringTree(parser));
+        assertTrue(tree.toStringTree(parser).contains("loopStatement"));
+    }
+
+
 
     @Test
     public void testFullCobolProgramParsing() {
