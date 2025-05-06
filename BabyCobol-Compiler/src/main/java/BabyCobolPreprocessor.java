@@ -45,16 +45,78 @@ public class BabyCobolPreprocessor {
 
         StringBuilder result = new StringBuilder();
         boolean previousContinued = false;
+        boolean inClauseValue = false;
+
+        // Clause keywords that begin a value that must be case-sensitive
+        List<String> sensitiveClauses = List.of(
+                "PROGRAM-ID.", "AUTHOR.", "INSTALLATION.",
+                "DATE-WRITTEN.", "DATE-COMPILED.", "SECURITY.", "PICTURE"
+        );
 
         for (BabyCobolLine cl : cobolLines) {
+            String code = cl.code;
+            StringBuilder processedLine = new StringBuilder();
+            boolean inString = false;
+            char stringDelimiter = 0;
+            int i = 0;
+
+            while (i < code.length()) {
+                char c = code.charAt(i);
+
+                // Handle entering/exiting a string
+                if (!inString && (c == '"' || c == '\'')) {
+                    inString = true;
+                    stringDelimiter = c;
+                    processedLine.append(c);
+                    i++;
+                    continue;
+                }
+
+                if (inString) {
+                    processedLine.append(c);
+                    if (c == stringDelimiter) {
+                        inString = false;
+                    }
+                    i++;
+                    continue;
+                }
+
+                // If inside a sensitive clause value (ends at PERIOD)
+                if (inClauseValue) {
+                    processedLine.append(c);
+                    if (c == '.') {
+                        inClauseValue = false;
+                    }
+                    i++;
+                    continue;
+                }
+
+                // Look ahead for sensitive clauses (case-insensitive)
+                boolean matchedClause = false;
+                for (String clause : sensitiveClauses) {
+                    if (code.substring(i).toUpperCase().startsWith(clause)) {
+                        processedLine.append(clause);
+                        i += clause.length();
+                        inClauseValue = clause.endsWith(".");
+                        matchedClause = true;
+                        break;
+                    }
+                }
+                if (matchedClause) continue;
+
+                // Default: uppercase
+                processedLine.append(Character.toUpperCase(c));
+                i++;
+            }
+
             if (cl.contMarker == '-') {
-                result.append(cl.code);
+                result.append(processedLine);
                 previousContinued = true;
             } else {
                 if (previousContinued || result.length() > 0) {
                     result.append("\n");
                 }
-                result.append(cl.code);
+                result.append(processedLine);
                 previousContinued = false;
             }
         }
