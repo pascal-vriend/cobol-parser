@@ -12,8 +12,8 @@ public class BabyCobolParserTest {
     private BabyCobolParser parser;
 
     private ParseTree parseInput(String input) {
-        String input_add = "000100 IDENTIFICATION DIVISION.\n" +
-                           "000101 PROCEDURE DIVISION.\n" +
+        String input_add = "       IDENTIFICATION DIVISION.\n" +
+                           "       PROCEDURE DIVISION.\n" +
                             input;
         String cleanedInput = BabyCobolPreprocessor.preprocess(input_add);
         System.out.println(cleanedInput);
@@ -74,9 +74,9 @@ public class BabyCobolParserTest {
     // Test the IF statement
     @Test
     public void testIfStatement() throws Exception {
-        String input = "000101 IF VAR1 AND VAR2" +
+        String input = "       IF VAR1 AND VAR2" +
                        " THEN PERFORM TASK1" +
-                       " ELSE " +
+                       " ELSE" +
                        " PERFORM TASK2" +
                        " END.";
 
@@ -183,7 +183,7 @@ public class BabyCobolParserTest {
     public void testPositionBasedParsingAndLineContinuations() throws Exception {
         String input = """
                 000900 END-EVALUATE.
-                000200 DATA DIVISION.
+                000200 PROGRAM-ID. TESTPROG.
                 000100 IDENTIFICATION DIVISION.
                 000400-LINE.
                 000300 DISPLAY AVERYLONGVARIABLETHATDOESNOTFULLYFITONONE
@@ -195,7 +195,7 @@ public class BabyCobolParserTest {
                 """;
         String cleanedInput = BabyCobolPreprocessor.preprocess(input);
         assertEquals("IDENTIFICATION DIVISION.\n" +
-                "DATA DIVISION.\n" +
+                "PROGRAM-ID. TESTPROG..\n" +
                 "DISPLAY AVERYLONGVARIABLETHATDOESNOTFULLYFITONONELINE.\n" +
                 "EVALUATE VAR1\n" +
                 "WHEN 'x' PERFORM TASK1.\n" +
@@ -268,9 +268,9 @@ public class BabyCobolParserTest {
         String input = """
 000100 IDENTIFICATION DIVISION.
 000200 program-id.  testName.
-000300 DISPLAY "hello World".
-000400 MOVE x to y.
-000500 picture X(9).
+000300 PROCEDURE DIVISION.
+000300     DISPLAY "hello World".
+000400     MOVE x to y.
                 """;
 
         ParseTree tree = parseInput(input);

@@ -70,6 +70,11 @@ DATE_COMPILED: 'DATE-COMPILED';
 SECURITY : 'SECURITY';
 
 DATA     : 'DATA';
+PICTURE  : 'PICTURE';
+IS       : 'IS';
+LIKE     : 'LIKE';
+OCCURS   : 'OCCURS';
+
 ADD      : 'ADD';
 CALL     : 'CALL';
 DIVIDE   : 'DIVIDE';
@@ -97,15 +102,18 @@ STOP: 'STOP';
 
 
 // Identifiers and literals
-ID : [a-zA-Z] [a-zA-Z0-9_-]* ;     // Alphanumeric identifiers
-NUMBER   : [0-9]+;                 // Numeric literals
+
+ID : [a-zA-Z] [a-zA-Z0-9_-]* ;
+NUMBER   : [0-9]+;
 STRING   : '"' (~["\r\n])* '"' | '\'' (~['\r\n])* '\'';
 
+LEVELNUMBER    : [0-9] [0-9];
+REPRESENTATION : ('9'|'A'|'X'|'Z'|'S'|'V') ( '(' [0-9] ')' )* ;
 QUOTED_LITERAL : '===' .*? '===';
-
 
 // Special characters
 PERIOD   : '.';  // End of statement
+
 
 // Whitespace handling
 WS       : [ \t\r\n]+ -> skip;  // Skip whitespace

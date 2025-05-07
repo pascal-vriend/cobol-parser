@@ -22,9 +22,27 @@ identificationClause
     ;
 //------------------------------------------------
 
+//---------------- DATA DIVISION------------------
 dataDivision
-    : DATA DIVISION PERIOD
+    : DATA DIVISION PERIOD (dataDescriptionEntry PERIOD)+
     ;
+
+dataDescriptionEntry
+    : LEVELNUMBER ID fieldClause? recordClause?
+    | copyStatement
+    ;
+
+fieldClause
+    : PICTURE IS REPRESENTATION
+    | LIKE ID
+    ;
+
+recordClause
+    : OCCURS NUMBER TIMES
+    ;
+
+//------------------------------------------------
+
 
 procedureDivision
     :PROCEDURE DIVISION PERIOD sentence*
@@ -145,12 +163,12 @@ displayStatement
 
 
 arithmeticStatement
-    : ADD (ID|NUMBER)+ TO ((ID (GIVING ID)*) | (NUMBER (GIVING ID)+))
+    : ADD (ID|NUMBER)+ TO (ID|NUMBER) (GIVING ID)*
     | CALL STRING (USING argumentList)?
     | DIVIDE (ID|NUMBER) INTO ((ID)+ | ((ID|NUMBER) GIVING (ID+ | (ID REMAINDER ID))))
     | MOVE atomic TO ID+
-    | MULTIPLY (ID|NUMBER) BY (ID+ | (NUMBER+ GIVING ID))
-    | SUBTRACT (ID|NUMBER)+ FROM ((ID (GIVING ID)*) | (NUMBER (GIVING ID)+))
+    | MULTIPLY (ID|NUMBER) BY (ID | NUMBER)+ (GIVING ID)?
+    | SUBTRACT (ID|NUMBER)+ FROM (ID|NUMBER)+ (GIVING ID)*
     ;
 
 argumentList
