@@ -31,7 +31,7 @@ procedureDivision
     ;
 
 sentence
-    : statement+ PERIOD
+    : (statement)+ PERIOD
     ;
 
 
@@ -47,7 +47,10 @@ statement
     | arithmeticStatement
     | evaluateStatement
     | loopStatement
+    | nextSentenceStatement
+    | stopStatement
     ;
+
 
 acceptStatement
     : ACCEPT ID+
@@ -60,6 +63,15 @@ alterStatement
 goToStatement
     : GO TO ID
     ;
+
+nextSentenceStatement
+    : NEXT SENTENCE
+    ;
+
+stopStatement
+    : STOP
+    ;
+
 
 //--------------- if/else parsing---------------
 ifStatement
