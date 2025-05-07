@@ -50,7 +50,7 @@ statement
     ;
 
 acceptStatement
-    : ACCEPT ID
+    : ACCEPT ID+
     ;
 
 alterStatement
