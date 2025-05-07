@@ -133,12 +133,12 @@ displayStatement
 
 
 arithmeticStatement
-    : ADD (ID|NUMBER)+ TO ((ID (GIVING ID)*) | (NUMBER (GIVING ID)+)) PERIOD
-    | CALL ID (USING argumentList)? PERIOD
-    | DIVIDE (ID|NUMBER) INTO ((ID)+ | ((ID|NUMBER) GIVING (ID+ | (ID REMAINDER ID)))) PERIOD
-    | MOVE atomic TO ID+ PERIOD
-    | MULTIPLY (ID|NUMBER) BY (ID+ | (NUMBER+ GIVING ID)) PERIOD
-    | SUBTRACT (ID|NUMBER)+ FROM ((ID (GIVING ID)*) | (NUMBER (GIVING ID)+)) PERIOD
+    : ADD (ID|NUMBER)+ TO ((ID (GIVING ID)*) | (NUMBER (GIVING ID)+))
+    | CALL STRING (USING argumentList)?
+    | DIVIDE (ID|NUMBER) INTO ((ID)+ | ((ID|NUMBER) GIVING (ID+ | (ID REMAINDER ID))))
+    | MOVE atomic TO ID+
+    | MULTIPLY (ID|NUMBER) BY (ID+ | (NUMBER+ GIVING ID))
+    | SUBTRACT (ID|NUMBER)+ FROM ((ID (GIVING ID)*) | (NUMBER (GIVING ID)+))
     ;
 
 argumentList
