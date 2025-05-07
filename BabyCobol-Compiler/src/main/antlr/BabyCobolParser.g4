@@ -116,7 +116,7 @@ relOp
 //----------------------------------------------
 
 performStatement
-    : PERFORM ID
+    : PERFORM ID (THROUGH ID)? (NUMBER TIMES)?
     ;
 
 signalStatement
