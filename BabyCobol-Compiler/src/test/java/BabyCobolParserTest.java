@@ -142,6 +142,44 @@ public class BabyCobolParserTest {
         assertTrue(tree.toStringTree(parser).contains("RESULT"));
     }
 
+    // Test the Position based parsing and line continuations
+    @Test
+    public void testPositionBasedParsingAndLineContinuations() throws Exception {
+        String input = """
+                000900 END-EVALUATE.
+                000200 DATA DIVISION.
+                000100 IDENTIFICATION DIVISION.
+                000400-LINE.
+                000300 DISPLAY AVERYLONGVARIABLETHATDOESNOTFULLYFITONONE
+                000500*This line should be ignored.
+                000600 EVALUATE VAR1
+                000800     WHEN 'y' PERFORM TASK2.
+                000700     WHEN 'x' PERFORM TASK1.               
+                
+                """;
+        String cleanedInput = BabyCobolPreprocessor.preprocess(input);
+        assertEquals("IDENTIFICATION DIVISION.\n" +
+                "DATA DIVISION.\n" +
+                "DISPLAY AVERYLONGVARIABLETHATDOESNOTFULLYFITONONELINE.\n" +
+                "EVALUATE VAR1\n" +
+                "WHEN 'x' PERFORM TASK1.\n" +
+                "WHEN 'y' PERFORM TASK2.\n" +
+                "END-EVALUATE.", cleanedInput);
+        var lexer = new BabyCobolLexer(CharStreams.fromString(cleanedInput));
+        var tokens = new CommonTokenStream(lexer);
+        var parser = new BabyCobolParser(tokens);
+
+        var tree = parser.program();
+
+        System.out.println(tree.toStringTree(parser));
+        assertEquals("(program (statement (identificationDivision IDENTIFICATION DIVISION .)) (statement (dataDivision DATA DIVISION .)) (statement (displayStatement DISPLAY AVERYLONGVARIABLETHATDOESNOTFULLYFITONONELINE .)) (statement (evaluateStatement EVALUATE (expression VAR1) (evaluateBranch WHEN (expression 'x') (statement (performStatement PERFORM TASK1 .))) (evaluateBranch WHEN (expression 'y') (statement (performStatement PERFORM TASK2 .))) END-EVALUATE .)) <EOF>)", tree.toStringTree(parser));
+
+        assertEquals(0, parser.getNumberOfSyntaxErrors(), "Parsing failed with syntax errors");
+
+
+
+    }
+
     // Test the IDENTIFICATION DIVISION statement
     @Test
     public void testIdentificationDivision() throws Exception {

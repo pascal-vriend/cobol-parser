@@ -9,7 +9,7 @@ public class Main {
      /*
         before use, first run  ./gradlew generateGrammarSource
      */
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         String input = """
                 000900 END-EVALUATE.
                 000200 DATA DIVISION.
@@ -33,4 +33,7 @@ public class Main {
         ParseTree tree = parser.program();
         System.out.println(tree.toStringTree(parser));
     }
+
+
+
 }
