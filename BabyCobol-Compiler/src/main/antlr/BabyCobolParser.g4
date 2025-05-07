@@ -120,7 +120,7 @@ performStatement
     ;
 
 signalStatement
-    : SIGNAL ID
+    : SIGNAL (ID | OFF) (ON ERROR)?
     ;
 
 copyStatement
