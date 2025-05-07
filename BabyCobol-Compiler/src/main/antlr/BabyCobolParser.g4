@@ -129,13 +129,22 @@ displayStatement
 
 
 arithmeticStatement
-    : ADD ID TO ID
-    | CALL ID
-    | DIVIDE ID BY ID
-    | MOVE ID TO ID
-    | MULTIPLY ID BY ID
-    | SUBTRACT ID FROM ID
+    : ADD (ID|NUMBER)+ TO ((ID (GIVING ID)?) | (NUMBER GIVING ID)) PERIOD
+    | CALL ID (USING argumentList)? PERIOD
+    | DIVIDE ID BY ID PERIOD
+    | MOVE ID TO ID PERIOD
+    | MULTIPLY ID BY ID PERIOD
+    | SUBTRACT ID FROM ID PERIOD
     ;
+
+argumentList
+    : argument (argument)*
+    ;
+
+argument
+    : (BY REFERENCE ID | BY CONTENT NUMBER | BY VALUE NUMBER)
+    ;
+
 
 evaluateStatement
     : EVALUATE atomic (evaluateBranch)+ END_EVALUATE
