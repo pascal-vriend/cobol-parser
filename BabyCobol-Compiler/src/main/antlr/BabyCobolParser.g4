@@ -18,7 +18,7 @@ identificationClause
     | DATE_WRITTEN PERIOD atomic PERIOD
     | DATE_COMPILED PERIOD atomic PERIOD
     | SECURITY PERIOD atomic PERIOD
-    | COPY ID PERIOD
+    | copyStatement
     ;
 //------------------------------------------------
 
@@ -124,7 +124,7 @@ signalStatement
     ;
 
 copyStatement
-    : COPY STRING
+    : COPY STRING (REPLACING (QUOTED_LITERAL BY QUOTED_LITERAL)+)?
     ;
 
 displayStatement

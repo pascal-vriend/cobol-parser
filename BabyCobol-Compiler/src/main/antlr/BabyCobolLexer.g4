@@ -51,6 +51,7 @@ ON       : 'ON';
 OFF      : 'OFF';
 ERROR    : 'ERROR';
 COPY     : 'COPY';
+REPLACING: 'REPLACING';
 DISPLAY  : 'DISPLAY';
 WITH     : 'WITH';
 NO       : 'NO';
@@ -97,9 +98,7 @@ ID : [a-zA-Z] [a-zA-Z0-9_-]* ;     // Alphanumeric identifiers
 NUMBER   : [0-9]+;                 // Numeric literals
 STRING   : '"' (~["\r\n])* '"' | '\'' (~['\r\n])* '\'';
 
-fragment ATOMIC_ID      : ID;
-fragment ATOMIC_STRING  : STRING;
-fragment ATOMIC_NUMBER  : NUMBER;
+QUOTED_LITERAL : '===' .*? '===';
 
 
 // Special characters
