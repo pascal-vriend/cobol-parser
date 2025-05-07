@@ -12,18 +12,13 @@ identificationDivision
     ;
 
 identificationClause
-    : PROGRAM_ID PERIOD clauseValue PERIOD
-    | AUTHOR PERIOD clauseValue PERIOD
-    | INSTALLATION PERIOD clauseValue PERIOD
-    | DATE_WRITTEN PERIOD clauseValue PERIOD
-    | DATE_COMPILED PERIOD clauseValue PERIOD
-    | SECURITY PERIOD clauseValue PERIOD
+    : PROGRAM_ID PERIOD atomic PERIOD
+    | AUTHOR PERIOD atomic PERIOD
+    | INSTALLATION PERIOD atomic PERIOD
+    | DATE_WRITTEN PERIOD atomic PERIOD
+    | DATE_COMPILED PERIOD atomic PERIOD
+    | SECURITY PERIOD atomic PERIOD
     | COPY ID PERIOD
-    ;
-clauseValue
-    : ID
-    | STRING
-    | NUMBER
     ;
 //------------------------------------------------
 
@@ -32,7 +27,11 @@ dataDivision
     ;
 
 procedureDivision
-    :PROCEDURE DIVISION PERIOD (statement PERIOD)*
+    :PROCEDURE DIVISION PERIOD sentence*
+    ;
+
+sentence
+    : statement+ PERIOD
     ;
 
 
@@ -64,8 +63,8 @@ goToStatement
 
 //--------------- if/else parsing---------------
 ifStatement
-    : IF condition statement+ (ELSE statement+)? END
-    | IF condition statement PERIOD
+    : IF condition THEN? statement+ (ELSE statement+)? END PERIOD?
+    | IF condition THEN? statement PERIOD
     ;
 
 

@@ -12,7 +12,10 @@ public class BabyCobolParserTest {
     private BabyCobolParser parser;
 
     private ParseTree parseInput(String input) {
-        String cleanedInput = BabyCobolPreprocessor.preprocess(input);
+        String input_add = "000100 IDENTIFICATION DIVISION.\n" +
+                           "000101 PROCEDURE DIVISION.\n" +
+                            input;
+        String cleanedInput = BabyCobolPreprocessor.preprocess(input_add);
         System.out.println(cleanedInput);
         BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(cleanedInput));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
@@ -71,7 +74,11 @@ public class BabyCobolParserTest {
     // Test the IF statement
     @Test
     public void testIfStatement() throws Exception {
-        String input = "IF VAR1 THEN PERFORM TASK1. END-IF.";
+        String input = "000101 IF VAR1 AND VAR2" +
+                       " THEN PERFORM TASK1" +
+                       " ELSE " +
+                       " PERFORM TASK2" +
+                       " END.";
 
         ParseTree tree = parseInput(input);
 
@@ -134,7 +141,7 @@ public class BabyCobolParserTest {
     @Test
     public void testDisplayStatement() throws Exception {
         // Simple test case for DISPLAY with an identifier
-        String input = "000100 DISPLAY RESULT.";
+        String input = "000102 DISPLAY RESULT.";
 
         ParseTree tree = parseInput(input);
 
