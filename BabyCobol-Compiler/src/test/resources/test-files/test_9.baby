@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROCEDURE DIVISION USING
+           BY CONTENT t11-__-5(q_--r) BY VALUE lm825_dwn(y89).
+         
+      -      uk8.
+          
+           PERFORM b
+           ge.
+          
+           EVALUATE ""
+           WHEN OTHER

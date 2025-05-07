@@ -1,0 +1,6 @@
+       IDENTIFICATION DIVISION.
+           COPY "Q6R".
+       PROCEDURE 
+      -DIVISION.
+           STOP.
+          .

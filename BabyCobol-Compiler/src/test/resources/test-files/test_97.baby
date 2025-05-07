@@ -1,0 +1,26 @@
+       IDENTIFICATION DIVISION.
+       DATA DIVISION.
+           COPY "j
+      -".
+           COPY "{G" REPLACING ===w=== BY ===}=== ===iJ=== BY 
+      -===~+=== ===2[q=== BY ===$d0%===.
+           62 g LIKE w7.
+      
+      - PROCEDURE DIVISION USING.
+
+       STOP.
+
+       me9.
+
+           SIGNAL OFF ON ERROR.
+          
+           GO TO ym
+          
+           ALTER ctbg TO PROCEED TO fpr-8w.
+          
+           PERFORM ah2-r THROUGH gy 9.3 TIMES
+          
+           SUBTRACT TRUE FROM srn144(8) OF wov7-0(djl2) "-"
+          
+           NEXT SENTENCE
+          .

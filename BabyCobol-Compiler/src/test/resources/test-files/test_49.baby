@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       DATA DIVISION.
+       PROCEDURE D
+      -IVISION USING.
+
+           SIGNAL g80 ON ERROR
+          
+           SUBTRACT j(5402) FALSE FROM k GIVING lv8 OF n2-_o.
+          
+           DISPLAY n632 DELIMITED BY FALSE "" yibx45 OF r4(j8--48_-kc5) 
+      -    DELIMITED BY +3 WITH NO ADVANCING.
+           zwho_pa4_k6-v6g
+      -    .
+           STOP
+          .

@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+           COPY w48 REPLACING ===t%=== B
+      -Y ===Ditu===.
+           COPY "" REPLACING ===K=== BY ===':Pt=== 
+      -===!=== BY ===e=== ===f:[nPBp=== BY ===}{===.
+       PROCEDURE DI
+      -VISION USING
+           BY CONTENT x0711 OF f(1960) BY VALUE FALSE BY CONTENT +61 BY 
+      -    VALUE 6.8 BY CONTENT "" BY CONTENT f2 OF kghwagp6(33).
+      
+      -        .

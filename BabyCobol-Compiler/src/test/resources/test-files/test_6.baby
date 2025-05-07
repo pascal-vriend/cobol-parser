@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+           qb30. qy1_--2-de_-_-b.
+      
+      - DATA DIVISION.
+           45 ldi6106-_-_-0 LIKE kh.
+           C
+      -OPY f91.
+       PROCEDURE DIVISION USING.
+

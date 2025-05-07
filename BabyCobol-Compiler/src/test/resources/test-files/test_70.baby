@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+           e161. k74_ir.
+           v0. 
+      -nc11.
+       DATA DIVISION.
+           1 h--au OCCURS 25 TIMES.
+ 
+      -          2 m577043_e4lc LIKE d OF c4(587).
+           COPY "" RE
+      -PLACING ===W=== BY ==='===.
+           06 e031 OCCURS 48 TIMES.
+ 
+      -      PROCEDURE DIVISION.
+           ALTER on8043_4w-3 TO PROCEED
+      - TO b834
+          .

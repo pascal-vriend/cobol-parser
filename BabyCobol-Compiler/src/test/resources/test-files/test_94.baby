@@ -1,0 +1,13 @@
+       IDENTIFICATION DIVISION.
+       DATA DIVISION.
+           16 q9 O
+      -CCURS 7677297580 TIMES.
+           95 bg6 LIKE l8 OCCURS 3199 TIM
+      -ES.
+           0 iha3.
+           7 h433117---3_ro-y-_p_c--vllyv 
+      -PICTURE IS y(89) OCCURS 5444 TIMES.
+           61 x_q-8d.
+       
+      -PROCEDURE DIVISION.
+          .

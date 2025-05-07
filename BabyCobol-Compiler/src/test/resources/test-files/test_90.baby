@@ -1,0 +1,7 @@
+       IDENTIFICATION DIVISION.
+       PROCEDURE DIVISION USING.
+
+           DISPLAY j3(2) DELIMITED BY SPACE r9651__d(nz) DELIMITED BY SP
+      -    ACE o9850(7) OF g852(e134510) ggrh_fv(9742) tra3---_-_a(865) 
+      -    "" DELIMITED BY SIZE +9 DELIMITED BY FALSE FALSE.
+          .

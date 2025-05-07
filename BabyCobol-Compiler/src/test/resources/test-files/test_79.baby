@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       DATA DIVISION.
+           2 pj0.
+
+      -           COPY f1185.
+       PROCEDURE DIVISION USING
+           BY VALUE s-a.
+          
+           ADD 450 TO n(i) GIVING d56364--_-_-x GIVING xi OF i-_-sw_--n7
+      -    s OF m-ddv6_6h(x9-a) OF jqn9592052952(8) GIVING g__--_ph_--0v
+      -    n(9016).
+           l.
+          
+           NEXT SENTENCE.
+          .

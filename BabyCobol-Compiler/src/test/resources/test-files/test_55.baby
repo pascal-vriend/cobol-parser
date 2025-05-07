@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       DATA DIVISION.
+           5989974
+      - hr3 OCCURS 28 TIMES.
+       PROCEDURE DIVISION.
+           t4_p.
+      -
+           NEXT SENTENCE
+          .

@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+           lw1_--t-_n6__q. wd__-9_ns-_qy
+      -4.
+       PROCEDURE DIVISION USING
+           BY CONTENT FALSE.
+          
+           EVALUATE "1#"
+           WHEN
+           MULTIPLY FALSE BY FALSE GIVING h4
+           ACCEPT n88-te-___0b(21) OF gf--_--_03_-r(l) END.
+          .

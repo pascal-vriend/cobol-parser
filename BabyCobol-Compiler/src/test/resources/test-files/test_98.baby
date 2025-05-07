@@ -1,0 +1,6 @@
+       IDENTIFICATION DIVISION.
+       DATA DIVISION.
+           5 d0 OC
+      -CURS 23 TIMES.
+       PROCEDURE DIVISION.
+          .

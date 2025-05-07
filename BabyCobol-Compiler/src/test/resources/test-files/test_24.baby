@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+           COPY "".
+       PROCEDURE DIV
+      -ISION USING
+           BY VALUE c4_o(o_u) BY REFERENCE vkw0__m-_-3 BY VALUE "" BY RE
+      -    FERENCE v-1wmq.
+           STOP.
+          
+           GO TO gl6__-2
+          .

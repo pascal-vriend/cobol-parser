@@ -1,0 +1,21 @@
+       IDENTIFICATION DIVISION.
+       DATA DIVISION.
+       PROCEDURE D
+      -IVISION USING
+           BY CONTENT "(=J" BY REFERENCE kkw.
+          
+           DISPLAY fx_-hxmk9___276wdeh__a__g_2o 85.464 DELIMITED BY SPAC
+      -    E FALSE DELIMITED BY -4 WITH NO ADVANCING.
+          
+           ALTER ee9 TO PROCEED TO whamosw.
+           s80559.
+         
+      -     
+           SIGNAL pnm___2_w ON ERROR
+          
+           ADD txz(6) TO "" GIVING lu OF e GIVING wg1 OF ca GIVING h GIV
+      -    ING geu1
+          
+           DISPLAY TRUE DELIMITED BY SIZE FALSE DELIMITED BY SIZE WITH N
+      -    O ADVANCING
+          .
