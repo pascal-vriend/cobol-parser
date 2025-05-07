@@ -63,14 +63,10 @@ goToStatement
 
 //--------------- if/else parsing---------------
 ifStatement
-    : IF condition THEN? statement+ (ELSE statement+)? END PERIOD?
-    | IF condition THEN? statement PERIOD
+    : IF booleanExpr THEN? statement+ (ELSE statement+)? END PERIOD?
+    | IF booleanExpr THEN? statement PERIOD
     ;
 
-
-condition
-    : booleanExpr
-    ;
 
 booleanExpr
     : booleanExpr AND booleanTerm        #AndExpr
@@ -87,11 +83,20 @@ booleanFactor
     : relation                           #RelationalCondition
     | BOOLEAN_LITERAL                    #LiteralCondition
     | ID                                 #ConditionName
-    | LPAREN condition RPAREN            #ParenthesizedCondition
+    | LPAREN booleanExpr RPAREN          #ParenthesizedCondition
     ;
 
 relation
-    : atomic relOp atomic
+    : atomic boolRelOp BOOLEAN_LITERAL
+    | atomic relOp atomic
+    |
+    ;
+
+boolRelOp
+    : EQUALS
+    | NOT_EQUALS
+    | EQ
+    | NEQ
     ;
 
 relOp

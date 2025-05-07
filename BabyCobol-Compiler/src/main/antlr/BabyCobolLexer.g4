@@ -1,8 +1,8 @@
 lexer grammar BabyCobolLexer;
 
 // Boolean literals
-TRUE            : 'TRUE';
-FALSE           : 'FALSE';
+fragment TRUE   : 'TRUE';
+fragment FALSE  : 'FALSE';
 BOOLEAN_LITERAL : TRUE | FALSE;
 
 // Logical operators
