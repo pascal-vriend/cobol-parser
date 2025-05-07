@@ -1,19 +1,70 @@
 lexer grammar BabyCobolLexer;
 
+// Boolean literals
+TRUE            : 'TRUE';
+FALSE           : 'FALSE';
+BOOLEAN_LITERAL : TRUE | FALSE;
+
+// Logical operators
+AND             : 'AND';
+OR              : 'OR';
+NOT             : 'NOT';
+ALSO            : 'ALSO';
+
+// Relational keywords
+EQUALS              : 'EQUAL';
+NOT_EQUALS          : 'NOT' 'EQUAL';
+GREATER_THAN        : 'GREATER' 'THAN';
+LESS_THAN           : 'LESS' 'THAN';
+GREATER_OR_EQUAL    : 'GREATER' 'THAN' 'OR' 'EQUAL';
+LESS_OR_EQUAL       : 'LESS' 'THAN' 'OR' 'EQUAL';
+
+// Parentheses
+LPAREN          : '(';
+RPAREN          : ')';
+
+// ----- Symbolic Operators -----
+EQ      : '=';
+NEQ     : '!=';
+GT      : '>';
+LT      : '<';
+GTE     : '>=';
+LTE     : '<=';
+
+
 // Keywords
+PROCEDURE: 'PROCEDURE';
 ACCEPT   : 'ACCEPT';
 ALTER    : 'ALTER';
 GO       : 'GO';
 TO       : 'TO';
+PROCEED  : 'PROCEED';
 IF       : 'IF';
-END_IF   : 'END-IF';
+ELSE     : 'ELSE';
+END      : 'END';
 THEN     : 'THEN';
 PERFORM  : 'PERFORM';
 SIGNAL   : 'SIGNAL';
 COPY     : 'COPY';
+SPACE    : 'SPACE';
+
+
 DISPLAY  : 'DISPLAY';
+WITH     : 'WITH';
+NO       : 'NO';
+ADVANCING: 'ADVANCING';
+DELIMITED: 'DELIMITED';
+SIZE     : 'SIZE';
+
 IDENTIFICATION : 'IDENTIFICATION';
 DIVISION : 'DIVISION';
+PROGRAM_ID: 'PROGRAM-ID';
+AUTHOR   : 'AUTHOR';
+INSTALLATION: 'INSTALLATION';
+DATE_WRITTEN: 'DATE-WRITTEN';
+DATE_COMPILED: 'DATE-COMPILED';
+SECURITY : 'SECURITY';
+
 DATA     : 'DATA';
 ADD      : 'ADD';
 CALL     : 'CALL';
@@ -27,13 +78,20 @@ EVALUATE : 'EVALUATE';
 END_EVALUATE : 'END-EVALUATE';
 WHEN     : 'WHEN';
 LOOP     : 'LOOP';
-END_LOOP : 'END-LOOP';
+END_LOOP      : 'END-LOOP';
+
+
 
 
 // Identifiers and literals
-ID       : [A-Z] ([A-Z0-9-])*;     // Alphanumeric identifiers
+ID : [a-zA-Z] [a-zA-Z0-9_-]* ;     // Alphanumeric identifiers
 NUMBER   : [0-9]+;                 // Numeric literals
 STRING   : '"' (~["\r\n])* '"' | '\'' (~['\r\n])* '\'';
+
+fragment ATOMIC_ID      : ID;
+fragment ATOMIC_STRING  : STRING;
+fragment ATOMIC_NUMBER  : NUMBER;
+
 
 // Special characters
 PERIOD   : '.';  // End of statement

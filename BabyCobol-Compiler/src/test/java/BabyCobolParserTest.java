@@ -12,9 +12,12 @@ public class BabyCobolParserTest {
     private BabyCobolParser parser;
 
     private ParseTree parseInput(String input) {
-        BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(input));
+        String cleanedInput = BabyCobolPreprocessor.preprocess(input);
+        System.out.println(cleanedInput);
+        BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(cleanedInput));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         parser = new BabyCobolParser(tokens);
+
 
         return parser.program();
     }
@@ -130,16 +133,42 @@ public class BabyCobolParserTest {
     // Test the DISPLAY statement
     @Test
     public void testDisplayStatement() throws Exception {
-        String input = "DISPLAY RESULT.";
+        // Simple test case for DISPLAY with an identifier
+        String input = "000100 DISPLAY RESULT.";
 
         ParseTree tree = parseInput(input);
 
-        System.out.println("Parsed tree for DISPLAY statement:");
-        System.out.println(tree.toStringTree(parser));
+        assertTrue(tree.toStringTree(parser).contains("displayStatement"),
+                   "Expected tree to contain 'displayStatement'");
 
-        assertTrue(tree.toStringTree(parser).contains("displayStatement"));
-        assertTrue(tree.toStringTree(parser).contains("DISPLAY"));
-        assertTrue(tree.toStringTree(parser).contains("RESULT"));
+        assertTrue(tree.toStringTree(parser).contains("DISPLAY"),
+                   "Expected tree to contain 'DISPLAY'");
+
+        assertTrue(tree.toStringTree(parser).contains("RESULT"),
+                   "Expected tree to contain 'RESULT'");
+
+        assertTrue(
+                tree.toStringTree(parser).contains("displayArgument") && tree.toStringTree(parser).contains("RESULT"),
+                "Expected 'RESULT' to be within 'displayArgument'");
+
+        // DISPLAY with a string literal
+        String inputWithString = "000100 DISPLAY \"Hello, world!\".";
+        ParseTree tree2 = parseInput(inputWithString);
+        assertTrue(
+                tree2.toStringTree(parser).contains("DISPLAY") && tree2.toStringTree(parser).contains("\"Hello, world!\""),
+                "Expected tree to contain 'DISPLAY' and 'STRING'");
+
+        // DISPLAY with DELIMITED BY SIZE clause
+        String inputWithSize = "000100 DISPLAY RESULT DELIMITED BY SIZE.";
+        ParseTree tree3 = parseInput(inputWithSize);
+        assertTrue(tree3.toStringTree(parser).contains("DELIMITED BY SIZE"),
+                   "Expected tree to contain 'DELIMITED BY SIZE'");
+
+        // DISPLAY with 'WITH NO ADVANCING'
+        String inputWithNoAdvancing = "000100 DISPLAY RESULT WITH NO ADVANCING.";
+        ParseTree tree4 = parseInput(inputWithNoAdvancing);
+        assertTrue(tree4.toStringTree(parser).contains("WITH NO ADVANCING"),
+                   "Expected tree to contain 'WITH NO ADVANCING'");
     }
 
     // Test the Position based parsing and line continuations
@@ -229,35 +258,15 @@ public class BabyCobolParserTest {
 
     @Test
     public void testFullCobolProgramParsing() {
-        //TODO add evaluate
         String input = """
-                        ACCEPT VAR1.
-                        ALTER A TO B.
-                        GO TO LABEL.
-                        IF VAR1 THEN
-                            PERFORM TASK1.
-                            PERFORM TASK2.
-                        END-IF.
-                        ADD A TO B.
-                        CALL MYPROCEDURE.
-                        DIVIDE A BY B.
-                        MOVE A TO B.
-                        MULTIPLY A BY B.
-                        SUBTRACT A FROM B.
-                        COPY MYFILE.
-                        DISPLAY RESULT.
-                        IDENTIFICATION DIVISION.
-                        DATA DIVISION.
-                        LOOP
-                            PERFORM TASK3.
-                        END-LOOP.
-                        """;
+000100 IDENTIFICATION DIVISION.
+000200 program-id.  testName.
+000300 DISPLAY "hello World".
+000400 MOVE x to y.
+000500 picture X(9).
+                """;
 
-        var lexer = new BabyCobolLexer(CharStreams.fromString(input));
-        var tokens = new CommonTokenStream(lexer);
-        var parser = new BabyCobolParser(tokens);
-
-        var tree = parser.program();
+        ParseTree tree = parseInput(input);
 
         System.out.println(tree.toStringTree(parser));
 
