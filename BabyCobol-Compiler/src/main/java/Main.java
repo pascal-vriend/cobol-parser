@@ -36,6 +36,10 @@ public class Main {
 
         ParseTree tree = parser.program();
         System.out.println(tree.toStringTree(parser));
+
+        BabyCobolVisitor visitor = new BabyCobolVisitor();
+        visitor.visit(tree);
+        System.out.println(visitor.getIdentificationMap());
     }
 
 

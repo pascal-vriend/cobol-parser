@@ -12,12 +12,12 @@ identificationDivision
     ;
 
 identificationClause
-    : PROGRAM_ID PERIOD atomic PERIOD
-    | AUTHOR PERIOD atomic PERIOD
-    | INSTALLATION PERIOD atomic PERIOD
-    | DATE_WRITTEN PERIOD atomic PERIOD
-    | DATE_COMPILED PERIOD atomic PERIOD
-    | SECURITY PERIOD atomic PERIOD
+    : key=PROGRAM_ID PERIOD value=atomic PERIOD
+    | key=AUTHOR PERIOD value=atomic PERIOD
+    | key=INSTALLATION PERIOD value=atomic PERIOD
+    | key=DATE_WRITTEN PERIOD value=atomic PERIOD
+    | key=DATE_COMPILED PERIOD value=atomic PERIOD
+    | key=SECURITY PERIOD value=atomic PERIOD
     | copyStatement
     ;
 //------------------------------------------------
