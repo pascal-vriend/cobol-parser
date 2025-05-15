@@ -12,10 +12,10 @@ public class BabyCobolParserTest {
     private BabyCobolParser parser;
 
     private ParseTree parseInput(String input) {
-        String input_add = "       IDENTIFICATION DIVISION.\n" +
-                           "       PROCEDURE DIVISION.\n" +
-                            input;
-        String cleanedInput = BabyCobolPreprocessor.preprocess(input_add);
+//        String input_add = "       IDENTIFICATION DIVISION.\n" +
+//                           "       PROCEDURE DIVISION.\n" +
+//                            input;
+        String cleanedInput = BabyCobolPreprocessor.preprocess(input);
         System.out.println(cleanedInput);
         BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(cleanedInput));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
@@ -268,9 +268,9 @@ public class BabyCobolParserTest {
         String input = """
 000100 IDENTIFICATION DIVISION.
 000200 program-id.  testName.
-000300 PROCEDURE DIVISION.
-000300     DISPLAY "hello World".
-000400     MOVE x to y.
+000300 DATA DIVISION.
+000400     01 AGE PICTURE IS 9999.
+000500     02 TEST PICTURE IS 9999.
                 """;
 
         ParseTree tree = parseInput(input);

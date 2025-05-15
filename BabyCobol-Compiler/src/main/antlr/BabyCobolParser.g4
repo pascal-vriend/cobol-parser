@@ -2,6 +2,11 @@ parser grammar BabyCobolParser;
 
 options { tokenVocab=BabyCobolLexer; }
 
+@parser::members {
+    private boolean seenS = false;
+    private boolean seenV = false;
+}
+
 program
     : identificationDivision dataDivision? procedureDivision? EOF
     ;
@@ -28,18 +33,63 @@ dataDivision
     ;
 
 dataDescriptionEntry
-    : LEVELNUMBER ID fieldClause? recordClause?
+    : levelNumber ID fieldClause? recordClause?
     | copyStatement
     ;
 
 fieldClause
-    : PICTURE IS REPRESENTATION
+    : PICTURE IS representation
     | LIKE ID
     ;
 
 recordClause
     : OCCURS NUMBER TIMES
     ;
+
+levelNumber
+    : n=NUMBER {
+        String text = $n.text;
+        if (text.length() > 2) {
+            throw new RuntimeException("Invalid level number: level numbers must be exactly two digits long: " + text);
+        }
+        int val = Integer.parseInt(text);
+        if (!(val == 77 || val == 66 || val == 88 || (val >= 1 && val <= 49))) {
+            throw new RuntimeException("Invalid level number: " + val);
+        }
+    }
+    ;
+
+
+representation
+    : rep=REPRESENTATION {
+        String value = $rep.text;
+
+        boolean seenS = false;
+        boolean seenV = false;
+
+        // Validate contents of the representation token
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+            .compile("[SV9AXZ](\\([0-9]+\\))?")
+            .matcher(value);
+
+        while (matcher.find()) {
+            String token = matcher.group();
+            if (token.startsWith("S")) {
+                if (seenS) throw new RuntimeException("Duplicate 'S' in representation");
+                seenS = true;
+            } else if (token.startsWith("V")) {
+                if (seenV) throw new RuntimeException("Duplicate 'V' in representation");
+                seenV = true;
+            }
+        }
+
+        if (!matcher.hitEnd()) {
+            throw new RuntimeException("Invalid representation format: " + value);
+        }
+    }
+    ;
+
+
 
 //------------------------------------------------
 

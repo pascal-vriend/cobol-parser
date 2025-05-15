@@ -99,20 +99,20 @@ NEXT: 'NEXT';
 SENTENCE: 'SENTENCE';
 STOP: 'STOP';
 
+// Special characters
+PERIOD   : '.';  // End of statement
 
+REPRESENTATION
+    : ([SV9AXZ] (LPAREN [0-9]+ RPAREN)?)+
+    ;
 
 // Identifiers and literals
 
 ID : [a-zA-Z] [a-zA-Z0-9_-]* ;
 NUMBER   : [0-9]+;
 STRING   : '"' (~["\r\n])* '"' | '\'' (~['\r\n])* '\'';
-
-LEVELNUMBER    : [0-9] [0-9];
-REPRESENTATION : ('9'|'A'|'X'|'Z'|'S'|'V') ( '(' [0-9] ')' )* ;
 QUOTED_LITERAL : '===' .*? '===';
 
-// Special characters
-PERIOD   : '.';  // End of statement
 
 
 // Whitespace handling
