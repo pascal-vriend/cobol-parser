@@ -121,7 +121,7 @@ statement
 
 
 acceptStatement
-    : ACCEPT ID+
+    : ACCEPT qualifiedName+
     ;
 
 alterStatement
@@ -243,7 +243,11 @@ loopStatement
     ;
 
 atomic
-    : ID
+    : qualifiedName
     | NUMBER
     | STRING
+    ;
+
+qualifiedName
+    : ID (OF ID)*
     ;

@@ -74,6 +74,7 @@ PICTURE  : 'PICTURE';
 IS       : 'IS';
 LIKE     : 'LIKE';
 OCCURS   : 'OCCURS';
+OF       : 'OF';
 
 ADD      : 'ADD';
 CALL     : 'CALL';

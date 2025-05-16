@@ -2,7 +2,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 
-public class BabyCobolVisitor extends BabyCobolParserBaseVisitor<Void> {
+public class IdentificationDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private Map<String, String> identificationMap = new HashMap<>();
 
     @Override

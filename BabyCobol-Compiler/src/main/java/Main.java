@@ -1,47 +1,53 @@
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Comparator;
-
 
 public class Main {
-     /*
-        before use, first run  ./gradlew generateGrammarSource
-     */
     public static void main(String[] args) throws Exception {
         String input = """
                 IDENTIFICATION DIVISION.
-                PROGRAM-ID. NextSentenceDemo.
-                
+                PROGRAM-ID. PictureDemo.
+
+                DATA DIVISION.
+                01 PERSON.
+                   05 NAME PICTURE IS X(3).
+                   05 GRADE  PICTURE IS 9V9.
+
                 PROCEDURE DIVISION.
-                    IF A > B
-                        NEXT SENTENCE
-                    ELSE
-                        ADD 1 TO B
-                    END.
-                    DISPLAY 'After IF.'.
+                    ACCEPT NAME OF PERSON.
+                    ACCEPT GRADE OF PERSON.
+                    DISPLAY NAME OF PERSON.
+                    DISPLAY GRADE OF PERSON.
                     STOP.
-                
-                
-                
                 """;
 
-//        String cleanedInput = BabyCobolPreprocessor.preprocess(input);
-//        System.out.println(cleanedInput);
-
+        // Lexing and Parsing
         BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(input));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         BabyCobolParser parser = new BabyCobolParser(tokens);
-
         ParseTree tree = parser.program();
-        System.out.println(tree.toStringTree(parser));
 
-        BabyCobolVisitor visitor = new BabyCobolVisitor();
-        visitor.visit(tree);
-        System.out.println(visitor.getIdentificationMap());
+        // Visitors
+        IdentificationDivisionVisitor idVisitor = new IdentificationDivisionVisitor();
+        idVisitor.visit(tree);
+        System.out.println("Identification Info: " + idVisitor.getIdentificationMap());
+
+        DataDivisionVisitor dataVisitor = new DataDivisionVisitor();
+        dataVisitor.visit(tree);
+        System.out.println("Parsed Data Division Entries:");
+        for (DataEntry entry : dataVisitor.getDataEntries()) {
+            printEntry(entry, 0);
+        }
+
+        ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
+        procedureVisitor.visit(tree);
     }
 
-
-
+    // Helper method to print data hierarchy
+    private static void printEntry(DataEntry entry, int indent) {
+        System.out.println("  ".repeat(indent) + "- " + entry.name + " (Level: " + entry.level +
+                (entry.picture != null ? ", PIC: " + entry.picture : "") + ")");
+        for (DataEntry child : entry.children) {
+            printEntry(child, indent + 1);
+        }
+    }
 }
