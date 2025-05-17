@@ -11,12 +11,17 @@ public class Main {
                 01 PERSON.
                    05 NAME PICTURE IS X(3).
                    05 GRADE  PICTURE IS 9V9.
+                01 NEWPERSON LIKE PERSON.
 
                 PROCEDURE DIVISION.
                     ACCEPT NAME OF PERSON.
                     ACCEPT GRADE OF PERSON.
                     DISPLAY NAME OF PERSON.
                     DISPLAY GRADE OF PERSON.
+                    ACCEPT NAME OF NEWPERSON.
+                    ACCEPT GRADE OF NEWPERSON.
+                    DISPLAY NAME OF NEWPERSON.
+                    DISPLAY GRADE OF NEWPERSON.
                     STOP.
                 """;
 

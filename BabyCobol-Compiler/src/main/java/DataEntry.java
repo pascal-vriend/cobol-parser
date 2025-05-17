@@ -20,6 +20,10 @@ public class DataEntry {
         return picture != null;
     }
 
+    public boolean hasLike() {
+        return like != null;
+    }
+
     public int getPictureLength() {
         if (picture == null) return 0;
 
@@ -40,7 +44,30 @@ public class DataEntry {
         return totalLength;
     }
 
+    public int getlikeLength() {
+        if (like == null) return 0;
+
+        String pic = like.toUpperCase();
+        int totalLength = 0;
+
+        // This regex captures elements like X, 9, S, A, V with optional (n)
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("([SVA9X])(?:\\((\\d+)\\))?")
+                .matcher(pic);
+
+        while (matcher.find()) {
+            String repeatCount = matcher.group(2);   // The optional number in parentheses
+            int count = (repeatCount != null) ? Integer.parseInt(repeatCount) : 1;
+            totalLength += count;
+        }
+
+        return totalLength;
+    }
+
+
     public String getPicture() {
         return this.picture;
     }
+
+    public String getLike() {return this.like;}
 }

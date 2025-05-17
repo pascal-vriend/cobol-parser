@@ -17,18 +17,37 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             String fullPath = getQualifiedPath(nameCtx);
             DataEntry entry = dataModel.findEntryByQualifiedName(fullPath);
             if (entry == null || !entry.hasPicture()) {
-                throw new RuntimeException("ACCEPT: Variable not declared or has no PICTURE: " + fullPath);
+
+                if (entry == null || !entry.hasLike()) {
+                    System.out.println(entry);
+                    throw new RuntimeException("ACCEPT: Variable not declared or has no PICTURE/LIKE: " + fullPath);
+
+                }
+            }
+            if (entry.hasPicture()) {
+                System.out.print("Enter value for " + fullPath + ": ");
+                String input = scanner.nextLine();
+
+                if (input.length() > entry.getPictureLength()) {
+                    throw new RuntimeException("ACCEPT: Input too long for " + fullPath);
+                }
+
+                PictureValidator.validate(entry.getPicture(), input);
+                variableValues.put(fullPath.toUpperCase(), input);
             }
 
-            System.out.print("Enter value for " + fullPath + ": ");
-            String input = scanner.nextLine();
+            if (entry.hasLike()) {
+                System.out.print("Enter value for " + fullPath + ": ");
+                String input = scanner.nextLine();
 
-            if (input.length() > entry.getPictureLength()) {
-                throw new RuntimeException("ACCEPT: Input too long for " + fullPath);
+                if (input.length() > entry.getlikeLength()) {
+                    throw new RuntimeException("ACCEPT: Input too long for " + fullPath);
+                }
+
+                PictureValidator.validate(entry.getLike(), input);
+                variableValues.put(fullPath.toUpperCase(), input);
             }
 
-            PictureValidator.validate(entry.getPicture(), input);
-            variableValues.put(fullPath.toUpperCase(), input);
         }
         return null;
     }

@@ -28,6 +28,26 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             }
         }
 
+        // Resolve LIKE clause
+        if (entry.like != null) {
+            DataEntry referenced = findEntryByQualifiedName(entry.like);
+            if (referenced == null) {
+                throw new RuntimeException("LIKE reference not found: " + entry.like);
+            }
+
+            if (referenced.isField) {
+                // Copy the picture string
+                entry.picture = referenced.picture;
+            } else {
+                // Copy the structure (children)
+                for (DataEntry child : referenced.children) {
+                    DataEntry copiedChild = deepCopy(child);
+                    copiedChild.parent = entry;
+                    entry.children.add(copiedChild);
+                }
+            }
+        }
+
         if (ctx.recordClause() != null && ctx.recordClause().OCCURS() != null) {
             entry.occurs = Integer.parseInt(ctx.recordClause().NUMBER().getText());
         }
@@ -64,4 +84,21 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
         return null;
     }
+
+    private DataEntry deepCopy(DataEntry original) {
+        DataEntry copy = new DataEntry();
+        copy.name = original.name;
+        copy.level = original.level;
+        copy.isField = original.isField;
+        copy.picture = original.picture;
+        copy.like = original.like;
+        copy.occurs = original.occurs;
+        for (DataEntry child : original.children) {
+            DataEntry childCopy = deepCopy(child);
+            childCopy.parent = copy;
+            copy.children.add(childCopy);
+        }
+        return copy;
+    }
+
 }
