@@ -19,8 +19,12 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             if (entry == null || !entry.hasPicture()) {
 
                 if (entry == null || !entry.hasLike()) {
-                    System.out.println(entry);
-                    throw new RuntimeException("ACCEPT: Variable not declared or has no PICTURE/LIKE: " + fullPath);
+
+                    if (entry == null || !entry.isArray()) {
+                        System.out.println(entry);
+                        throw new RuntimeException("ACCEPT: Variable not declared or has no PICTURE/LIKE/OCCURS: " + fullPath);
+                    }
+
 
                 }
             }

@@ -70,4 +70,8 @@ public class DataEntry {
     }
 
     public String getLike() {return this.like;}
+
+    public boolean isArray() {
+        return occurs > 1;
+    }
 }

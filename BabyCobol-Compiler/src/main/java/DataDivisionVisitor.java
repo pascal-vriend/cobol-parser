@@ -51,15 +51,33 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         if (ctx.recordClause() != null && ctx.recordClause().OCCURS() != null) {
             entry.occurs = Integer.parseInt(ctx.recordClause().NUMBER().getText());
         }
-
-        // Handle hierarchy
+// Handle hierarchy
         if (currentParent != null && level > currentParent.level) {
             entry.parent = currentParent;
-            currentParent.children.add(entry);
+
+            if (currentParent.occurs > 1) {
+                System.out.println(entry.occurs);
+                for (int i = 0; i < currentParent.occurs; i++) {
+
+                        DataEntry instance = deepCopy(entry);
+                        instance.name = entry.name + i ;
+                        instance.parent = currentParent;
+                        currentParent.children.add(instance);
+
+                }
+            } else {
+                currentParent.children.add(entry);
+            }
+
+
         } else {
             dataEntries.add(entry);
             currentParent = entry;
         }
+
+
+
+
 
         return null;
     }

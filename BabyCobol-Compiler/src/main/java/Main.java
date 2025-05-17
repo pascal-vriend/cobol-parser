@@ -12,6 +12,8 @@ public class Main {
                    05 NAME PICTURE IS X(3).
                    05 GRADE  PICTURE IS 9V9.
                 01 NEWPERSON LIKE PERSON.
+                01 MONTHS OCCURS 12 TIMES.
+                   05 MONTHNAME PICTURE IS X(9).
 
                 PROCEDURE DIVISION.
                     ACCEPT NAME OF PERSON.
@@ -22,6 +24,8 @@ public class Main {
                     ACCEPT GRADE OF NEWPERSON.
                     DISPLAY NAME OF NEWPERSON.
                     DISPLAY GRADE OF NEWPERSON.
+                    ACCEPT MONTHNAME0 OF MONTHS.
+                    DISPLAY MONTHNAME0 OF MONTHS.
                     STOP.
                 """;
 
@@ -42,9 +46,10 @@ public class Main {
         for (DataEntry entry : dataVisitor.getDataEntries()) {
             printEntry(entry, 0);
         }
-
+        System.out.println(tree.toStringTree(parser));
         ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
         procedureVisitor.visit(tree);
+
     }
 
     // Helper method to print data hierarchy
