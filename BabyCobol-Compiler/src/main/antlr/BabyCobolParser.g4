@@ -225,11 +225,11 @@ displayStatement
 
 
 arithmeticStatement
-    : ADD (ID|NUMBER)+ TO (ID|NUMBER) (GIVING ID)*
+    : ADD (qualifiedName|NUMBER)+ TO (qualifiedName|NUMBER) (GIVING qualifiedName)*
     | CALL STRING (USING argumentList)?
-    | DIVIDE (ID|NUMBER) INTO ((ID)+ | ((ID|NUMBER) GIVING (ID+ | (ID REMAINDER ID))))
-    | MULTIPLY (ID|NUMBER) BY (ID | NUMBER)+ (GIVING ID)?
-    | SUBTRACT (ID|NUMBER)+ FROM (ID|NUMBER)+ (GIVING ID)*
+    | DIVIDE (qualifiedName|NUMBER) INTO ((qualifiedName)+ | ((qualifiedName|NUMBER) GIVING (qualifiedName+ | (qualifiedName REMAINDER ID))))
+    | MULTIPLY (qualifiedName|NUMBER) BY (qualifiedName | NUMBER)+ (GIVING qualifiedName)?
+    | SUBTRACT (qualifiedName|NUMBER)+ FROM (qualifiedName|NUMBER)+ (GIVING qualifiedName)*
     ;
 
 argumentList

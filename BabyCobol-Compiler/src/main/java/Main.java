@@ -3,32 +3,58 @@ import org.antlr.v4.runtime.tree.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
+          // test for MOVE statements
+//        String input = """
+//                IDENTIFICATION DIVISION.
+//                PROGRAM-ID. PictureDemo.
+//
+//                DATA DIVISION.
+//                01 NAME PICTURE IS X(3).
+//                01 GRADE  PICTURE IS 9V9.
+//                01 PERSON.
+//                    05 LENGTH PICTURE IS 9(3).
+//                01 PERSON2.
+//                    05 LENGTH PICTURE IS 9(3).
+//                01 PERSON3 LIKE PERSON2.
+//                01 BIGTEST PICTURE IS S9(2)V99XAZ.
+//
+//                PROCEDURE DIVISION.
+//                    MOVE HIGH-VALUES TO GRADE NAME.
+//                    MOVE SPACES TO LENGTH OF PERSON.
+//                    MOVE 183 TO LENGTH OF PERSON2.
+//                    MOVE LENGTH OF PERSON2 TO LENGTH OF PERSON3.
+//                    MOVE LOW-VALUES TO BIGTEST.
+//                    DISPLAY NAME.
+//                    DISPLAY GRADE.
+//                    DISPLAY LENGTH OF PERSON.
+//                    DISPLAY LENGTH OF PERSON2.
+//                    DISPLAY LENGTH OF PERSON3.
+//                    DISPLAY BIGTEST.
+//                    STOP.
+//                """;
         String input = """
                 IDENTIFICATION DIVISION.
                 PROGRAM-ID. PictureDemo.
 
                 DATA DIVISION.
-                01 NAME PICTURE IS X(3).
-                01 GRADE  PICTURE IS 9V9.
-                01 PERSON.
-                    05 LENGTH PICTURE IS 9(3).
-                01 PERSON2.
-                    05 LENGTH PICTURE IS 9(3).
-                01 PERSON3 LIKE PERSON2.
-                01 BIGTEST PICTURE IS S9(2)V99XAZ.
+                01 TWO PICTURE IS 9V9.
+                01 FOUR PICTURE IS 9V9.
+                01 RESULT PICTURE IS 9V9.
 
                 PROCEDURE DIVISION.
-                    MOVE HIGH-VALUES TO GRADE NAME.
-                    MOVE SPACES TO LENGTH OF PERSON.
-                    MOVE 183 TO LENGTH OF PERSON2.
-                    MOVE LENGTH OF PERSON2 TO LENGTH OF PERSON3.
-                    MOVE LOW-VALUES TO BIGTEST.
-                    DISPLAY NAME.
-                    DISPLAY GRADE.
-                    DISPLAY LENGTH OF PERSON.
-                    DISPLAY LENGTH OF PERSON2.
-                    DISPLAY LENGTH OF PERSON3.
-                    DISPLAY BIGTEST.
+                    ACCEPT TWO.
+                    ACCEPT FOUR.
+                    ACCEPT RESULT.
+                    DISPLAY TWO.
+                    DISPLAY FOUR.
+                    ADD TWO TO FOUR GIVING RESULT.
+                    DISPLAY TWO.
+                    DISPLAY FOUR.
+                    DISPLAY RESULT.
+                    SUBTRACT TWO FROM FOUR GIVING RESULT.
+                    DISPLAY RESULT.
+                    MULTIPLY TWO BY FOUR GIVING RESULT.
+                    DISPLAY RESULT.
                     STOP.
                 """;
 
