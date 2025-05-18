@@ -8,24 +8,24 @@ public class Main {
                 PROGRAM-ID. PictureDemo.
 
                 DATA DIVISION.
-                01 PERSON.
-                   05 NAME PICTURE IS X(3).
-                   05 GRADE  PICTURE IS 9V9.
-                01 NEWPERSON LIKE PERSON.
-                01 MONTHS OCCURS 12 TIMES.
-                   05 MONTHNAME PICTURE IS X(9).
+                01 TWO PICTURE IS 9V9.
+                01 FOUR PICTURE IS 9V9.
+                01 RESULT PICTURE IS 9V9.
 
                 PROCEDURE DIVISION.
-                    ACCEPT NAME OF PERSON.
-                    ACCEPT GRADE OF PERSON.
-                    DISPLAY NAME OF PERSON.
-                    DISPLAY GRADE OF PERSON.
-                    ACCEPT NAME OF NEWPERSON.
-                    ACCEPT GRADE OF NEWPERSON.
-                    DISPLAY NAME OF NEWPERSON.
-                    DISPLAY GRADE OF NEWPERSON.
-                    ACCEPT MONTHNAME0 OF MONTHS.
-                    DISPLAY MONTHNAME0 OF MONTHS.
+                    ACCEPT TWO.
+                    ACCEPT FOUR.
+                    ACCEPT RESULT.
+                    DISPLAY TWO.
+                    DISPLAY FOUR.
+                    ADD TWO TO FOUR GIVING RESULT.
+                    DISPLAY TWO.
+                    DISPLAY FOUR.
+                    DISPLAY RESULT.
+                    SUBTRACT TWO FROM FOUR GIVING RESULT.
+                    DISPLAY RESULT.
+                    MULTIPLY TWO BY FOUR GIVING RESULT.
+                    DISPLAY RESULT.
                     STOP.
                 """;
 

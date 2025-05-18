@@ -1,5 +1,6 @@
 import java.util.*;
 
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
@@ -55,6 +56,114 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
         return null;
     }
+
+    @Override
+    public Void visitArithmeticStatement(BabyCobolParser.ArithmeticStatementContext ctx) {
+        String opName = ctx.ADD() != null ? "ADD"
+                : ctx.SUBTRACT() != null ? "SUBTRACT"
+                : ctx.MULTIPLY() != null ? "MULTIPLY"
+                : ctx.DIVIDE() != null ? "DIVIDE"
+                : "UNKNOWN";
+
+        List<Double> sourceValues = new ArrayList<>();
+        List<BabyCobolParser.QualifiedNameContext> names = ctx.qualifiedName();
+
+        boolean hasGiving = !ctx.GIVING().isEmpty();
+
+        int totalNames = names.size();
+        int numGiving = ctx.GIVING().size();
+        int givingStart = hasGiving ? totalNames - numGiving : -1;
+        int toIndex = hasGiving ? totalNames - numGiving - 1 : totalNames - 1;
+
+// Get operands before TO
+        List<Double> operands = new ArrayList<>();
+        for (int i = 0; i < toIndex; i++) {
+            operands.add(getValue(names.get(i)));
+        }
+
+// Get the value after TO
+        double toValue = getValue(names.get(toIndex));
+        operands.add(toValue); // this is part of the operation!
+
+// Compute result
+        double result;
+        switch (opName) {
+            case "ADD":
+                result = operands.stream().mapToDouble(Double::doubleValue).sum();
+                break;
+            case "SUBTRACT":
+                result = operands.get(operands.size() - 1); // TO value
+                for (int i = 0; i < operands.size() - 1; i++) {
+                    result -= operands.get(i);
+                }
+                break;
+            case "MULTIPLY":
+                result = operands.stream().reduce(1.0, (a, b) -> a * b);
+                break;
+            case "DIVIDE":
+                result = operands.get(0);
+                for (int i = 1; i < operands.size(); i++) {
+                    if (operands.get(i) == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
+                    result /= operands.get(i);
+                }
+                break;
+            default:
+                throw new RuntimeException("Unknown arithmetic operation.");
+        }
+
+// Store result
+        if (hasGiving) {
+            for (int i = givingStart; i < totalNames; i++) {
+                String path = getQualifiedPath(names.get(i));
+                variableValues.put(path, String.valueOf(result));
+                System.out.println(variableValues);
+            }
+        } else {
+            String targetPath = getQualifiedPath(names.get(toIndex));
+            variableValues.put(targetPath, String.valueOf(result));
+        }
+
+        return null;
+    }
+
+    double getValue(BabyCobolParser.QualifiedNameContext ctx) {
+        String path = getQualifiedPath(ctx);
+        DataEntry entry = dataModel.findEntryByQualifiedName(path);
+        if (entry == null) throw new RuntimeException("Variable not declared: " + path);
+        if (!entry.hasPicture()) throw new RuntimeException("Variable must have a PICTURE: " + path);
+        if (!isNumeric(entry.getPicture())) throw new RuntimeException("Variable is not numeric: " + path);
+        String val = variableValues.get(path);
+        if (val == null) throw new RuntimeException("Variable not initialized: " + path);
+        return Double.parseDouble(val);
+    }
+
+
+    private String getQualifiedPathFromText(String idText) {
+        if (idText.toUpperCase().contains(" OF ")) {
+            String[] parts = idText.toUpperCase().split("\\s+OF\\s+");
+            List<String> reversed = Arrays.asList(parts);
+            Collections.reverse(reversed);
+            return String.join(".", reversed);
+        }
+        return idText.toUpperCase(); // Simple name
+    }
+
+
+    private boolean isNumeric(String picture) {
+        return picture.matches("[S9V()]+");
+    }
+
+    private boolean isNumber(String text) {
+        try {
+            Double.parseDouble(text);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+
+
 
     @Override
     public Void visitDisplayStatement(BabyCobolParser.DisplayStatementContext ctx) {
