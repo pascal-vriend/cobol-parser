@@ -47,6 +47,8 @@ public class Main {
                     ACCEPT FOUR.
                     ACCEPT SIX.
                     ACCEPT RESULT.
+                    ADD 2 TO 5 GIVING RESULT.
+                    DISPLAY RESULT.
                     DISPLAY TWO.
                     DISPLAY FOUR.
                     ADD TWO TO FOUR GIVING RESULT.
@@ -57,7 +59,7 @@ public class Main {
                     DISPLAY RESULT.
                     MULTIPLY TWO BY FOUR GIVING RESULT.
                     DISPLAY RESULT.
-                    DIVIDE TWO INTO FOUR SIX.
+                    DIVIDE TWO INTO FOUR.
                     DISPLAY FOUR.
                     DISPLAY SIX.
                     STOP.
