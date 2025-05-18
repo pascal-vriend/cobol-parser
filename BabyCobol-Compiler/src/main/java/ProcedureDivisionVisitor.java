@@ -103,7 +103,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 result = operands.get(0);
                 for (int i = 1; i < operands.size(); i++) {
                     if (operands.get(i) == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
-                    result /= operands.get(i);
+                    result = operands.get(i)/result;
+
                 }
                 break;
             default:

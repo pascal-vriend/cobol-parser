@@ -39,11 +39,13 @@ public class Main {
                 DATA DIVISION.
                 01 TWO PICTURE IS 9V9.
                 01 FOUR PICTURE IS 9V9.
+                01 SIX PICTURE IS 9V9.
                 01 RESULT PICTURE IS 9V9.
 
                 PROCEDURE DIVISION.
                     ACCEPT TWO.
                     ACCEPT FOUR.
+                    ACCEPT SIX.
                     ACCEPT RESULT.
                     DISPLAY TWO.
                     DISPLAY FOUR.
@@ -55,6 +57,9 @@ public class Main {
                     DISPLAY RESULT.
                     MULTIPLY TWO BY FOUR GIVING RESULT.
                     DISPLAY RESULT.
+                    DIVIDE TWO INTO FOUR SIX.
+                    DISPLAY FOUR.
+                    DISPLAY SIX.
                     STOP.
                 """;
 
