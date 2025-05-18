@@ -48,7 +48,7 @@ public class PictureValidator {
         return regex.toString();
     }
 
-    private static String expandPicture(String picture) {
+    public static String expandPicture(String picture) {
         Pattern pattern = Pattern.compile("([9AXZSV])\\((\\d+)\\)");
         Matcher matcher = pattern.matcher(picture);
         StringBuffer sb = new StringBuffer();

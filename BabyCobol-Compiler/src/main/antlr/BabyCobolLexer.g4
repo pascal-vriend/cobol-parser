@@ -76,11 +76,15 @@ LIKE     : 'LIKE';
 OCCURS   : 'OCCURS';
 OF       : 'OF';
 
+MOVE         : 'MOVE';
+SPACES       : 'SPACES';
+HIGH_VALUES  : 'HIGH-VALUES';
+LOW_VALUES   : 'LOW-VALUES';
+
 ADD      : 'ADD';
 CALL     : 'CALL';
 DIVIDE   : 'DIVIDE';
 BY       : 'BY';
-MOVE     : 'MOVE';
 MULTIPLY : 'MULTIPLY';
 SUBTRACT : 'SUBTRACT';
 FROM     : 'FROM';

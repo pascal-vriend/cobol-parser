@@ -8,24 +8,27 @@ public class Main {
                 PROGRAM-ID. PictureDemo.
 
                 DATA DIVISION.
+                01 NAME PICTURE IS X(3).
+                01 GRADE  PICTURE IS 9V9.
                 01 PERSON.
-                   05 NAME PICTURE IS X(3).
-                   05 GRADE  PICTURE IS 9V9.
-                01 NEWPERSON LIKE PERSON.
-                01 MONTHS OCCURS 12 TIMES.
-                   05 MONTHNAME PICTURE IS X(9).
+                    05 LENGTH PICTURE IS 9(3).
+                01 PERSON2.
+                    05 LENGTH PICTURE IS 9(3).
+                01 PERSON3 LIKE PERSON2.
+                01 BIGTEST PICTURE IS S9(2)V99XAZ.
 
                 PROCEDURE DIVISION.
-                    ACCEPT NAME OF PERSON.
-                    ACCEPT GRADE OF PERSON.
-                    DISPLAY NAME OF PERSON.
-                    DISPLAY GRADE OF PERSON.
-                    ACCEPT NAME OF NEWPERSON.
-                    ACCEPT GRADE OF NEWPERSON.
-                    DISPLAY NAME OF NEWPERSON.
-                    DISPLAY GRADE OF NEWPERSON.
-                    ACCEPT MONTHNAME0 OF MONTHS.
-                    DISPLAY MONTHNAME0 OF MONTHS.
+                    MOVE HIGH-VALUES TO GRADE NAME.
+                    MOVE SPACES TO LENGTH OF PERSON.
+                    MOVE 183 TO LENGTH OF PERSON2.
+                    MOVE LENGTH OF PERSON2 TO LENGTH OF PERSON3.
+                    MOVE LOW-VALUES TO BIGTEST.
+                    DISPLAY NAME.
+                    DISPLAY GRADE.
+                    DISPLAY LENGTH OF PERSON.
+                    DISPLAY LENGTH OF PERSON2.
+                    DISPLAY LENGTH OF PERSON3.
+                    DISPLAY BIGTEST.
                     STOP.
                 """;
 

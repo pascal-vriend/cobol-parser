@@ -57,6 +57,55 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
     @Override
+    public Void visitMoveStatement(BabyCobolParser.MoveStatementContext ctx) {
+        String value;
+        String picture;
+        BabyCobolParser.MoveValueContext moveCtx = ctx.moveValue();
+
+        if (moveCtx.SPACES() != null) {
+            value = "SPACES";
+        } else if (moveCtx.HIGH_VALUES() != null) {
+            value = "HIGH-VALUES";
+        } else if (moveCtx.LOW_VALUES() != null) {
+            value = "LOW-VALUES";
+        } else {
+            if (moveCtx.atomic().STRING() != null) {
+                String raw = moveCtx.atomic().STRING().getText();
+                value = raw.substring(1, raw.length() - 1);
+            } else if (moveCtx.atomic().qualifiedName() != null) {
+                String sourcePath = getQualifiedPath(moveCtx.atomic().qualifiedName());
+                value = variableValues.getOrDefault(sourcePath.toUpperCase(), null);
+                if (value == null) {
+                    throw new RuntimeException("MOVE: Source variable uninitialized or not found: " + sourcePath);
+                }
+            } else {
+                value = moveCtx.atomic().getText();
+            }
+        }
+
+        for (BabyCobolParser.QualifiedNameContext nameCtx : ctx.qualifiedName()) {
+            String fullPath = getQualifiedPath(nameCtx);
+            DataEntry entry = dataModel.findEntryByQualifiedName(fullPath);
+
+            if (entry == null || !entry.hasPicture()) {
+                throw new RuntimeException("MOVE: Variable not declared or has no PICTURE: " + fullPath);
+            }
+
+            picture = entry.getPicture();
+            String concreteValue = resolveMoveValue(value, picture);
+
+            PictureValidator.validate(picture, concreteValue);
+            variableValues.put(fullPath.toUpperCase(), concreteValue);
+            System.out.printf("MOVE: Set %s = '%s'%n", fullPath, concreteValue);
+        }
+
+        return null;
+    }
+
+
+
+
+    @Override
     public Void visitDisplayStatement(BabyCobolParser.DisplayStatementContext ctx) {
         for (BabyCobolParser.AtomicContext atomicCtx : ctx.atomic()) {
             String output;
@@ -86,6 +135,31 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             reversed.add(ids.get(i).getText());
         }
         return String.join(".", reversed);
+    }
+
+    private String resolveMoveValue(String value, String picture) {
+        String expandedPic = PictureValidator.expandPicture(picture);
+
+        switch (value) {
+            case "SPACES":
+                return expandedPic.replaceAll("9", "0")
+                        .replaceAll("[AZXS]", " ")
+                        .replaceAll("V", ".");
+            case "HIGH-VALUES":
+                return expandedPic.replaceAll("[9Z]", "9")
+                        .replaceAll("A", "z")
+                        .replaceAll("X", String.valueOf((char) 255))
+                        .replaceAll("S", "+")
+                        .replaceAll("V", ".");
+            case "LOW-VALUES":
+                return expandedPic.replaceAll("9", "0")
+                        .replaceAll("[AZ]", " ")
+                        .replaceAll("X", String.valueOf((char) 0))
+                        .replaceAll("S", "-")
+                        .replaceAll("V", ".");
+            default:
+                return value;
+        }
     }
 
     public Map<String, String> getVariableValues() {

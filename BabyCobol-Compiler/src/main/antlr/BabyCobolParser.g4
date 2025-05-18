@@ -39,7 +39,7 @@ dataDescriptionEntry
 
 fieldClause
     : PICTURE IS representation
-    | LIKE ID
+    | LIKE ID    //TODO change to qualifiedName
     ;
 
 recordClause
@@ -106,6 +106,7 @@ sentence
 statement
     : acceptStatement
     | alterStatement
+    | moveStatement
     | goToStatement
     | ifStatement
     | performStatement
@@ -122,6 +123,17 @@ statement
 
 acceptStatement
     : ACCEPT qualifiedName+
+    ;
+
+moveStatement
+    : MOVE moveValue TO qualifiedName+
+    ;
+
+moveValue
+    : SPACES
+    | HIGH_VALUES
+    | LOW_VALUES
+    | atomic
     ;
 
 alterStatement
@@ -216,7 +228,6 @@ arithmeticStatement
     : ADD (ID|NUMBER)+ TO (ID|NUMBER) (GIVING ID)*
     | CALL STRING (USING argumentList)?
     | DIVIDE (ID|NUMBER) INTO ((ID)+ | ((ID|NUMBER) GIVING (ID+ | (ID REMAINDER ID))))
-    | MOVE atomic TO ID+
     | MULTIPLY (ID|NUMBER) BY (ID | NUMBER)+ (GIVING ID)?
     | SUBTRACT (ID|NUMBER)+ FROM (ID|NUMBER)+ (GIVING ID)*
     ;
