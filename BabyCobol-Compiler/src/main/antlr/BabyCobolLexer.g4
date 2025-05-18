@@ -107,13 +107,14 @@ STOP: 'STOP';
 // Special characters
 PERIOD   : '.';  // End of statement
 
-REPRESENTATION
-    : ([SV9AXZ] (LPAREN [0-9]+ RPAREN)?)+
-    ;
+
 
 // Identifiers and literals
 
 ID : [a-zA-Z] [a-zA-Z0-9_-]* ;
+REPRESENTATION
+    : ([SV9AXZ] (LPAREN [0-9]+ RPAREN)?)+
+    ;
 NUMBER   : [0-9]+;
 STRING   : '"' (~["\r\n])* '"' | '\'' (~['\r\n])* '\'';
 QUOTED_LITERAL : '===' .*? '===';
