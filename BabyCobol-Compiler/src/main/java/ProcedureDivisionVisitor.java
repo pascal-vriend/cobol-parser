@@ -138,30 +138,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-    private String getQualifiedPathFromText(String idText) {
-        if (idText.toUpperCase().contains(" OF ")) {
-            String[] parts = idText.toUpperCase().split("\\s+OF\\s+");
-            List<String> reversed = Arrays.asList(parts);
-            Collections.reverse(reversed);
-            return String.join(".", reversed);
-        }
-        return idText.toUpperCase(); // Simple name
-    }
-
-
     private boolean isNumeric(String picture) {
         return picture.matches("[S9V()]+");
     }
-
-    private boolean isNumber(String text) {
-        try {
-            Double.parseDouble(text);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
 
 
 
