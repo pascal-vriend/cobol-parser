@@ -1,5 +1,7 @@
 import java.util.*;
+import java.util.stream.Collectors;
 
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
@@ -64,83 +66,103 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 : ctx.DIVIDE() != null ? "DIVIDE"
                 : "UNKNOWN";
 
-        List<Double> sourceValues = new ArrayList<>();
-        List<BabyCobolParser.QualifiedNameContext> names = ctx.qualifiedName();
-
         boolean hasGiving = !ctx.GIVING().isEmpty();
 
-        int totalNames = names.size();
-        int numGiving = ctx.GIVING().size();
-        int givingStart = hasGiving ? totalNames - numGiving : -1;
-        int toIndex = hasGiving ? totalNames - numGiving - 1 : totalNames - 1;
+        // Extract operands (both qualifiedName and NUMBER_LITERAL)
+        List<ParseTree> operands = ctx.children.stream()
+                .filter(child ->
+                        child instanceof BabyCobolParser.QualifiedNameContext ||
+                                (child.getText().matches("-?\\d+(\\.\\d+)?")) // crude check for literals
+                ).collect(Collectors.toList());
 
-// Get operands before TO
-        List<Double> operands = new ArrayList<>();
+        if (operands.size() < 2)
+            throw new RuntimeException(opName + ": Not enough operands");
+
+        // TO target is the operand after "TO"
+        int toIndex = hasGiving ? operands.size() - ctx.GIVING().size() - 1 : operands.size() - 1;
+        List<Double> sourceValues = new ArrayList<>();
+
         for (int i = 0; i < toIndex; i++) {
-            operands.add(getValue(names.get(i)));
+            sourceValues.add(resolveOperand(operands.get(i)));
         }
 
-// Get the value after TO
-        double toValue = getValue(names.get(toIndex));
-        operands.add(toValue); // this is part of the operation!
-
-// Compute result
+        double targetValue = resolveOperand(operands.get(toIndex));
         double result;
+
         switch (opName) {
             case "ADD":
-                result = operands.stream().mapToDouble(Double::doubleValue).sum();
+                result = targetValue + sourceValues.stream().mapToDouble(Double::doubleValue).sum();
                 break;
             case "SUBTRACT":
-                result = operands.get(operands.size() - 1); // TO value
-                for (int i = 0; i < operands.size() - 1; i++) {
-                    result -= operands.get(i);
-                }
+                result = targetValue;
+                for (double v : sourceValues) result -= v;
                 break;
             case "MULTIPLY":
-                result = operands.stream().reduce(1.0, (a, b) -> a * b);
+                result = targetValue;
+                for (double v : sourceValues) result *= v;
                 break;
             case "DIVIDE":
-                result = operands.get(0);
-                for (int i = 1; i < operands.size(); i++) {
-                    if (operands.get(i) == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
-                    result = operands.get(i)/result;
-
+                result = targetValue;
+                for (double v : sourceValues) {
+                    if (v == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
+                    result /= v;
                 }
                 break;
             default:
                 throw new RuntimeException("Unknown arithmetic operation.");
         }
 
-// Store result
+        // GIVING clause
         if (hasGiving) {
-            for (int i = givingStart; i < totalNames; i++) {
-                String path = getQualifiedPath(names.get(i));
-                variableValues.put(path, String.valueOf(result));
-                System.out.println(variableValues);
+            List<BabyCobolParser.QualifiedNameContext> targets = ctx.qualifiedName()
+                    .subList(ctx.qualifiedName().size() - ctx.GIVING().size(), ctx.qualifiedName().size());
+            for (BabyCobolParser.QualifiedNameContext qnCtx : targets) {
+                String givingPath = getQualifiedPath(qnCtx);
+                validateNumericVariable(opName, givingPath);
+                variableValues.put(givingPath, String.valueOf(result));
             }
         } else {
-            String targetPath = getQualifiedPath(names.get(toIndex));
-            variableValues.put(targetPath, String.valueOf(result));
+            // No GIVING — store back in the TO variable (if it is a qualifiedName)
+            ParseTree toTarget = operands.get(toIndex);
+            if (toTarget instanceof BabyCobolParser.QualifiedNameContext) {
+                String toPath = getQualifiedPath((BabyCobolParser.QualifiedNameContext) toTarget);
+                validateNumericVariable(opName, toPath);
+                variableValues.put(toPath, String.valueOf(result));
+            } else {
+                throw new RuntimeException(opName + ": Cannot assign result to a literal.");
+            }
         }
 
         return null;
     }
 
-    double getValue(BabyCobolParser.QualifiedNameContext ctx) {
-        String path = getQualifiedPath(ctx);
-        DataEntry entry = dataModel.findEntryByQualifiedName(path);
-        if (entry == null) throw new RuntimeException("Variable not declared: " + path);
-        if (!entry.hasPicture()) throw new RuntimeException("Variable must have a PICTURE: " + path);
-        if (!isNumeric(entry.getPicture())) throw new RuntimeException("Variable is not numeric: " + path);
-        String val = variableValues.get(path);
-        if (val == null) throw new RuntimeException("Variable not initialized: " + path);
-        return Double.parseDouble(val);
+    private double resolveOperand(ParseTree operand) {
+        if (operand instanceof BabyCobolParser.QualifiedNameContext) {
+            String path = getQualifiedPath((BabyCobolParser.QualifiedNameContext) operand);
+            validateNumericVariable("Operand", path);
+            String val = variableValues.get(path);
+            if (val == null) throw new RuntimeException("Operand: Variable not initialized: " + path);
+            return Double.parseDouble(val);
+        } else {
+            // Handle number literals directly
+            return Double.parseDouble(operand.getText());
+        }
     }
+
+    private void validateNumericVariable(String opName, String path) {
+        DataEntry entry = dataModel.findEntryByQualifiedName(path);
+        if (entry == null) throw new RuntimeException(opName + ": Variable not declared: " + path);
+        if (!entry.hasPicture()) throw new RuntimeException(opName + ": Variable must have a PICTURE: " + path);
+        if (!isNumeric(entry.getPicture())) throw new RuntimeException(opName + ": Variable is not numeric: " + path);
+    }
+
+
 
 
     private boolean isNumeric(String picture) {
         return picture.matches("[S9V()]+");
     }
+
 
 
 
