@@ -74,4 +74,21 @@ public class DataEntry {
     public boolean isArray() {
         return occurs > 1;
     }
+
+    public String getName() {
+        return name;
+    }
+
+    public List<DataEntry> getChildren() {
+        return children;
+    }
+
+    public DataEntry getChildByName(String childName) {
+        for (DataEntry child : children) {
+            if (child.name.equalsIgnoreCase(childName)) {
+                return child;
+            }
+        }
+        return null;
+    }
 }
