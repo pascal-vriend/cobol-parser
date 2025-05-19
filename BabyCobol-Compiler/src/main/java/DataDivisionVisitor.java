@@ -23,13 +23,14 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             if (ctx.fieldClause().PICTURE() != null) {
                 entry.picture = ctx.fieldClause().representation().getText();
             } else if (ctx.fieldClause().LIKE() != null) {
-                entry.like = ctx.fieldClause().ID().getText();
+                entry.like = ctx.fieldClause().qualifiedName().getText();
             }
         }
 
         // Resolve LIKE clause
         if (entry.like != null) {
-            DataEntry referenced = findEntryByQualifiedName(entry.like);
+            String targetPath = ProcedureDivisionVisitor.getQualifiedPath(ctx.fieldClause().qualifiedName());
+            DataEntry referenced = findEntryByQualifiedName(targetPath);
             if (referenced == null) {
                 throw new RuntimeException("LIKE reference not found: " + entry.like);
             }
@@ -45,6 +46,7 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             }
         }
 
+        // handle arrays
         if (ctx.recordClause() != null && ctx.recordClause().OCCURS() != null) {
             entry.occurs = Integer.parseInt(ctx.recordClause().NUMBER().getText());
         }

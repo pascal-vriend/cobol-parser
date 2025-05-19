@@ -287,7 +287,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
-    private String getQualifiedPath(BabyCobolParser.QualifiedNameContext ctx) {
+    public static String getQualifiedPath(BabyCobolParser.QualifiedNameContext ctx) {
         List<TerminalNode> ids = ctx.ID();
         List<String> reversed = new ArrayList<>();
         for (int i = ids.size() - 1; i >= 0; i--) {

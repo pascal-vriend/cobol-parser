@@ -39,7 +39,7 @@ dataDescriptionEntry
 
 fieldClause
     : PICTURE IS representation
-    | LIKE ID    //TODO change to qualifiedName
+    | LIKE qualifiedName
     ;
 
 recordClause
