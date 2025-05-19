@@ -71,7 +71,7 @@ SECURITY : 'SECURITY';
 
 DATA     : 'DATA';
 PICTURE  : 'PICTURE';
-IS       : 'IS';
+IS       : 'IS' -> pushMode(REP_MODE);
 LIKE     : 'LIKE';
 OCCURS   : 'OCCURS';
 OF       : 'OF';
@@ -110,11 +110,7 @@ PERIOD   : '.';  // End of statement
 
 
 // Identifiers and literals
-
 ID : [a-zA-Z] [a-zA-Z0-9_-]* ;
-REPRESENTATION
-    : ([SV9AXZ] (LPAREN [0-9]+ RPAREN)?)+
-    ;
 NUMBER   : [0-9]+;
 STRING   : '"' (~["\r\n])* '"' | '\'' (~['\r\n])* '\'';
 QUOTED_LITERAL : '===' .*? '===';
@@ -123,3 +119,12 @@ QUOTED_LITERAL : '===' .*? '===';
 
 // Whitespace handling
 WS       : [ \t\r\n]+ -> skip;  // Skip whitespace
+
+
+mode REP_MODE;
+REPRESENTATION : ([SV9AXZ] (LPAR [0-9]+ RPAR)?)+ ;
+LPAR : '(' ;
+RPAR : ')' ;
+REP_OCCURS : 'OCCURS' -> popMode, type(OCCURS);
+REP_PERIOD : '.' -> popMode, type(PERIOD);
+WHITESPACE : [ \t\r\n]+ -> skip;
