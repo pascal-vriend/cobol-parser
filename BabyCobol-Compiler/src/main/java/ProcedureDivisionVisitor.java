@@ -166,6 +166,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     @Override
     public Void visitMoveStatement(BabyCobolParser.MoveStatementContext ctx) {
+        // TODO remove duplicate code fragments
         BabyCobolParser.MoveValueContext sourceCtx = ctx.moveValue();
         List<BabyCobolParser.QualifiedNameContext> targets = ctx.qualifiedName();
 
@@ -199,7 +200,15 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             String sourcePath = getQualifiedPath(sourceCtx.atomic().qualifiedName());
             sourceEntry = dataModel.findEntryByQualifiedName(sourcePath);
             if (sourceEntry == null) {
-                throw new RuntimeException("MOVE: Source variable not declared: " + sourcePath);
+                // Try to resolve by short name (case-insensitive)
+                List<DataEntry> matches = dataModel.findEntriesByName(sourcePath); // new helper method
+                if (matches.size() == 1) {
+                    sourceEntry = matches.get(0);
+                } else if (matches.isEmpty()) {
+                    throw new RuntimeException("MOVE: Source variable not declared: " + sourcePath);
+                } else {
+                    throw new RuntimeException("MOVE: Ambiguous source variable: " + sourcePath + " matches multiple entries");
+                }
             }
 
             // MOVE CORRESPONDING logic: If both source and target are groups (no picture), match children
@@ -208,21 +217,37 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 DataEntry targetEntry = dataModel.findEntryByQualifiedName(targetPath);
 
                 if (targetEntry == null) {
-                    System.out.println("Skipping MOVE: Target not found: " + targetPath);
-                    continue;
+                    // Try to resolve by short name
+                    List<DataEntry> matches = dataModel.findEntriesByName(targetPath);
+                    if (matches.size() == 1) {
+                        targetEntry = matches.get(0);
+                    } else if (matches.isEmpty()) {
+                        System.out.printf("Skipping MOVE: Target not found: %s\n", targetPath);
+                        continue;
+                    } else {
+                        System.out.printf("Skipping MOVE: Ambiguous target variable: %s matches multiple entries\n", targetPath);
+                        continue;
+                    }
                 }
 
                 if (!sourceEntry.hasPicture() && !targetEntry.hasPicture()) {
-                    // Group-to-group: Match by child names (e.g., D inside C and D inside E)
-                    for (DataEntry sourceChild : sourceEntry.getChildren()) {
-                        for (DataEntry targetChild : targetEntry.getChildren()) {
-                            if (sourceChild.getName().equalsIgnoreCase(targetChild.getName())
-                                    && sourceChild.hasPicture() && targetChild.hasPicture()) {
-                                String val = variableValues.getOrDefault(sourceChild.getQualifiedName().toUpperCase(), "");
-                                PictureValidator.validate(targetChild.getPicture(), val);
-                                variableValues.put(targetChild.getQualifiedName().toUpperCase(), val);
-                                System.out.printf("MOVE CORRESPONDING: Set %s = '%s'%n", targetChild.getQualifiedName(), val);
-                            }
+                    // MOVE CORRESPONDING: Direct child field name matching only
+                    Map<String, DataEntry> sourceChildrenByName = sourceEntry.getChildren().stream()
+                            .filter(DataEntry::hasPicture)
+                            .collect(Collectors.toMap(
+                                    child -> child.getName().toUpperCase(),
+                                    child -> child
+                            ));
+
+                    for (DataEntry targetChild : targetEntry.getChildren()) {
+                        if (!targetChild.hasPicture()) continue;
+
+                        DataEntry sourceChild = sourceChildrenByName.get(targetChild.getName().toUpperCase());
+                        if (sourceChild != null) {
+                            String sourceVal = variableValues.getOrDefault(sourceChild.getQualifiedName().toUpperCase(), "");
+                            PictureValidator.validate(targetChild.getPicture(), sourceVal);
+                            variableValues.put(targetChild.getQualifiedName().toUpperCase(), sourceVal);
+                            System.out.printf("MOVE CORRESPONDING: Set %s = '%s'%n", targetChild.getQualifiedName(), sourceVal);
                         }
                     }
                 } else if (sourceEntry.hasPicture() && targetEntry.hasPicture()) {
@@ -239,7 +264,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             return null;
         }
 
-        // Constants like STRING or NUMBER (e.g., MOVE "PAS" TO NAME)
+        // Constants like STRING or NUMBER
         if (sourceCtx.atomic().STRING() != null || sourceCtx.atomic().NUMBER() != null) {
             String rawVal = sourceCtx.atomic().getText().replace("\"", "");
 

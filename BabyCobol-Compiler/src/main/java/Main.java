@@ -10,22 +10,22 @@ public class Main {
 
                 DATA DIVISION.
                 01 A.
-                    03 B.
-                        05 C PICTURE IS 999.
-                    03 D.
-                        05 E PICTURE IS 999.
-                01 TEST LIKE C OF B OF A.
-                01 TEST2 LIKE A.
+                 03 B.
+                  05 C.
+                   07 D PICTURE IS 999.
+                  05 E.
+                   07 D PICTURE IS 999.
+                   07 F PICTURE IS 999.
                 PROCEDURE DIVISION.
-                MOVE 111 TO C OF B OF A.
-                MOVE 222 TO E OF D OF A.
-                MOVE 333 TO TEST.
-                MOVE 444 TO C OF B OF TEST2.
-                MOVE 555 TO E OF D OF TEST2.
-                DISPLAY E OF D OF A.
-                DISPLAY C OF B OF A.
-                DISPLAY TEST.
-                DISPLAY C OF B OF TEST2.
+                MOVE 111 TO D OF C OF B OF A.
+                MOVE 222 TO D OF E OF B OF A.
+                MOVE 333 TO F OF E OF B OF A.
+                MOVE E TO C.
+                DISPLAY D OF C OF B OF A.
+                MOVE 111 TO D OF C OF B OF A.
+                MOVE C TO E.
+                DISPLAY D OF E OF B OF A.
+                DISPLAY F OF E OF B OF A.
                 STOP.
                 """;
 //        String input = """

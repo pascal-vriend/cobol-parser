@@ -1,4 +1,5 @@
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private List<DataEntry> dataEntries = new ArrayList<>();
@@ -112,5 +113,22 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             copy.children.add(childCopy);
         }
         return copy;
+    }
+
+    public List<DataEntry> findEntriesByName(String name) {
+        List<DataEntry> matches = new ArrayList<>();
+        for (DataEntry entry : dataEntries) {
+            findEntriesByNameRecursive(entry, name.toUpperCase(), matches);
+        }
+        return matches;
+    }
+
+    private void findEntriesByNameRecursive(DataEntry entry, String name, List<DataEntry> matches) {
+        if (entry.name.equalsIgnoreCase(name)) {
+            matches.add(entry);
+        }
+        for (DataEntry child : entry.children) {
+            findEntriesByNameRecursive(child, name, matches);
+        }
     }
 }
