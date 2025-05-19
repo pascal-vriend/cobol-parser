@@ -1,9 +1,8 @@
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private List<DataEntry> dataEntries = new ArrayList<>();
-    private DataEntry currentParent = null;
+    private Deque<DataEntry> parentStack = new ArrayDeque<>();
     private int baseLevel = -1;
 
     @Override
@@ -36,10 +35,8 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             }
 
             if (referenced.isField) {
-                // Copy the picture string
                 entry.picture = referenced.picture;
             } else {
-                // Copy the structure (children)
                 for (DataEntry child : referenced.children) {
                     DataEntry copiedChild = deepCopy(child);
                     copiedChild.parent = entry;
@@ -51,34 +48,30 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         if (ctx.recordClause() != null && ctx.recordClause().OCCURS() != null) {
             entry.occurs = Integer.parseInt(ctx.recordClause().NUMBER().getText());
         }
-// Handle hierarchy
-        if (currentParent != null && level > currentParent.level) {
-            entry.parent = currentParent;
 
-            if (currentParent.occurs > 1) {
-                System.out.println(entry.occurs);
-                for (int i = 0; i < currentParent.occurs; i++) {
-
-                        DataEntry instance = deepCopy(entry);
-                        instance.name = entry.name + i ;
-                        instance.parent = currentParent;
-                        currentParent.children.add(instance);
-
-                }
-            } else {
-                currentParent.children.add(entry);
-            }
-
-
-        } else {
-            dataEntries.add(entry);
-            currentParent = entry;
+        while (!parentStack.isEmpty() && parentStack.peek().level >= level) {
+            parentStack.pop();
         }
 
+        if (!parentStack.isEmpty()) {
+            DataEntry parent = parentStack.peek();
+            entry.parent = parent;
 
+            if (parent.occurs > 1) {
+                for (int i = 0; i < parent.occurs; i++) {
+                    DataEntry instance = deepCopy(entry);
+                    instance.name = entry.name + i;
+                    instance.parent = parent;
+                    parent.children.add(instance);
+                }
+            } else {
+                parent.children.add(entry);
+            }
+        } else {
+            dataEntries.add(entry);
+        }
 
-
-
+        parentStack.push(entry);
         return null;
     }
 
@@ -118,5 +111,4 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
         return copy;
     }
-
 }
