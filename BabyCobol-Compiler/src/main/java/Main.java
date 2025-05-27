@@ -5,28 +5,13 @@ public class Main {
     public static void main(String[] args) throws Exception {
           // test for MOVE statements
         String input = """
-                IDENTIFICATION DIVISION.
-                PROGRAM-ID. PictureDemo.
+                000001 IDENTIFICATION DIVISION.
+                000002 PROGRAM-ID. PictureDemo.
 
-                DATA DIVISION.
-                01 A.
-                 03 B.
-                  05 C.
-                   07 D PICTURE IS 999.
-                  05 E.
-                   07 D PICTURE IS 999.
-                   07 F PICTURE IS 999.
-                PROCEDURE DIVISION.
-                MOVE 111 TO D OF C OF B OF A.
-                MOVE 222 TO D OF E OF B OF A.
-                MOVE 333 TO F OF E OF B OF A.
-                MOVE E TO C.
-                DISPLAY D OF C OF B OF A.
-                MOVE 111 TO D OF C OF B OF A.
-                MOVE C TO E.
-                DISPLAY D OF E OF B OF A.
-                DISPLAY F OF E OF B OF A.
-                STOP.
+                000003 DATA DIVISION.
+                000004 COPY "example.babycobol" REPLACING ===FOO=== BY ===BAR===.
+                000005 PROCEDURE DIVISION.
+                000006 STOP.
                 """;
 //        String input = """
 //                IDENTIFICATION DIVISION.
@@ -61,8 +46,10 @@ public class Main {
 //                    STOP.
 //                """;
 
+        //Preprocessing
+        String cleanedInput = BabyCobolPreprocessor.preprocess(input);
         // Lexing and Parsing
-        BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(input));
+        BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(cleanedInput));
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         BabyCobolParser parser = new BabyCobolParser(tokens);
         ParseTree tree = parser.program();
