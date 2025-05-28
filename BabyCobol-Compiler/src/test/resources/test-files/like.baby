@@ -1,0 +1,14 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PictureDemo.
+
+       DATA DIVISION.
+       01 A.
+        03 B.
+         05 C.
+          07 D PICTURE IS 999.
+         05 E.
+          07 D PICTURE IS 999.
+          07 F PICTURE IS 999.
+       01 G LIKE C OF A.
+       01 I LIKE E OF B.
+
