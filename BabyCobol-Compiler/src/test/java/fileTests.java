@@ -1,3 +1,4 @@
+import errors.VerboseErrorListener;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
 import org.junit.jupiter.api.*;
@@ -34,7 +35,7 @@ public class fileTests {
                         BabyCobolParser parser = new BabyCobolParser(tokens);
 
                         parser.removeErrorListeners();
-                        parser.addErrorListener(new DiagnosticErrorListener());
+                        parser.addErrorListener(VerboseErrorListener.INSTANCE);
 
                         // Use your start rule here
                         ParserRuleContext tree = parser.program();
@@ -46,6 +47,9 @@ public class fileTests {
 
                         DataDivisionVisitor dataVisitor = new DataDivisionVisitor();
                         dataVisitor.visit(tree);
+                        System.out.println("parsed data entries:");
+                        dataVisitor.printDataEntries();
+
                         System.out.println(tree.toStringTree(parser));
                         ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
                         procedureVisitor.visit(tree);
