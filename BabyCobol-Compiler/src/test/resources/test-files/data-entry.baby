@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PictureDemo.
+
+       DATA DIVISION.
+       01 A.
+          07 D.
+            03 B.
+             05 C.
+       01 A1.
+         03 B1.
+            05 C1.
+            05 D1.
+            07 E1.
+            03 F1.
+            07 G1.

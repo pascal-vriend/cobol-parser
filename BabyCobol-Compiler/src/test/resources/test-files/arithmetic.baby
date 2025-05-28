@@ -1,0 +1,30 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PictureDemo.
+
+       DATA DIVISION.
+       01 TWO PICTURE IS 9V9.
+       01 FOUR PICTURE IS 9V9.
+       01 SIX PICTURE IS 9V9.
+       01 RESULT PICTURE IS 9V9.
+
+       PROCEDURE DIVISION.
+           MOVE "2.0" TO TWO.
+           MOVE "4.0" TO FOUR.
+           MOVE "6.0" TO SIX.
+           MOVE "8.0" TO RESULT.
+           ADD 2 TO 5 GIVING RESULT.
+           DISPLAY RESULT.
+           DISPLAY TWO.
+           DISPLAY FOUR.
+           ADD TWO TO FOUR GIVING RESULT.
+           DISPLAY TWO.
+           DISPLAY FOUR.
+           DISPLAY RESULT.
+           SUBTRACT TWO FROM FOUR GIVING RESULT.
+           DISPLAY RESULT.
+           MULTIPLY TWO BY FOUR GIVING RESULT.
+           DISPLAY RESULT.
+           DIVIDE TWO INTO FOUR.
+           DISPLAY FOUR.
+           DISPLAY SIX.
+           STOP.
