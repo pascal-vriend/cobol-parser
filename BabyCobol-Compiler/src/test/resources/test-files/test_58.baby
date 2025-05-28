@@ -1,6 +1,0 @@
-       IDENTIFICATION DIVISION.
-       PROCEDURE DIVISION.
-           ST
-      -OP.
-           ALTER h__wbc_-2 TO PROCEED TO lkv
-          .

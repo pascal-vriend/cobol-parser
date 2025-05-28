@@ -1,5 +1,0 @@
-       IDENTIFICATION DIVISION.
-       PROCEDURE DIVISION.
-           SI
-      -GNAL OFF ON ERROR
-          .

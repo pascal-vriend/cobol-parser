@@ -28,7 +28,8 @@ public class fileTests {
                 .map(file -> DynamicTest.dynamicTest("Parsing: " + file.getFileName(), () -> {
                     try {
                         CharStream input = CharStreams.fromPath(file);
-                        BabyCobolLexer lexer = new BabyCobolLexer(input);
+                        String cleanedInput = BabyCobolPreprocessor.preprocess(String.valueOf(input));
+                        BabyCobolLexer lexer = new BabyCobolLexer(CharStreams.fromString(cleanedInput));
                         CommonTokenStream tokens = new CommonTokenStream(lexer);
                         BabyCobolParser parser = new BabyCobolParser(tokens);
 
@@ -38,9 +39,25 @@ public class fileTests {
                         // Use your start rule here
                         ParserRuleContext tree = parser.program();
 
+                        // Visitors
+                        IdentificationDivisionVisitor idVisitor = new IdentificationDivisionVisitor();
+                        idVisitor.visit(tree);
+                        System.out.println("Identification Info: " + idVisitor.getIdentificationMap());
+
+                        DataDivisionVisitor dataVisitor = new DataDivisionVisitor();
+                        dataVisitor.visit(tree);
+                        System.out.println(tree.toStringTree(parser));
+                        ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
+                        procedureVisitor.visit(tree);
+
                         // Test: no syntax errors
                         assertEquals(0, parser.getNumberOfSyntaxErrors(),
                                      "Syntax errors found in " + file.getFileName());
+
+                        if (parser.getNumberOfSyntaxErrors() > 0) {
+                            System.err.println("Syntax errors in file: " + file.getFileName());
+                        }
+
                     } catch (Exception e) {
                         fail("Exception while parsing " + file.getFileName() + ": " + e.getMessage());
                     }

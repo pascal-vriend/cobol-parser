@@ -1,8 +1,0 @@
-       IDENTIFICATION DIVISION.
-       DATA DIVISION.
-           4 p4631
-      -014 OCCURS 938710791 TIMES.
-       PROCEDURE DIVISION.
-          
-      - ALTER iysbis7___-_-_1b44z TO PROCEED TO wc
-          .

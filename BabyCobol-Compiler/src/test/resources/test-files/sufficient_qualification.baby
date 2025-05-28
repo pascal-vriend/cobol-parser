@@ -1,0 +1,21 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PictureDemo.
+
+       DATA DIVISION.
+       01 A.
+        03 B.
+         05 C.
+          07 D PICTURE IS 999.
+         05 E.
+          07 D PICTURE IS 999.
+          07 F PICTURE IS 999.
+       PROCEDURE DIVISION.
+       MOVE 111 TO D OF C.
+       MOVE 222 TO D OF E OF A.
+       MOVE C OF B TO E OF B.
+       MOVE 222 TO D OF C OF A.
+       MOVE 333 TO F.
+       DISPLAY F.
+       DISPLAY D OF C.
+       DISPLAY D OF E.
+       STOP.

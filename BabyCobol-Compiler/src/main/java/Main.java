@@ -7,52 +7,7 @@ public class Main {
         String input = """
                 000001 IDENTIFICATION DIVISION.
                 000002 PROGRAM-ID. PictureDemo.
-
-                000003 DATA DIVISION.
-                000004 COPY "example.babycobol" REPLACING ===FOO=== BY ===BAR===.
-                000005 01 TWO PICTURE IS 9.
-                
-                000006 PROCEDURE DIVISION.
-                000007 ACCEPT BAR.
-                000008 ACCEPT TWO.
-                000009 DISPLAY BAR TWO DELIMITED BY "2".
-                000010 DISPLAY BAR TWO.
-                000011 DISPLAY BAR TWO DELIMITED BY SPACE.
-                000012 DISPLAY BAR TWO DELIMITED BY SIZE WITH NO ADVANCING.
-                000013 STOP.
                 """;
-//        String input = """
-//                IDENTIFICATION DIVISION.
-//                PROGRAM-ID. PictureDemo.
-//
-//                DATA DIVISION.
-//                01 TWO PICTURE IS 9V9.
-//                01 FOUR PICTURE IS 9V9.
-//                01 SIX PICTURE IS 9V9.
-//                01 RESULT PICTURE IS 9V9.
-//
-//                PROCEDURE DIVISION.
-//                    ACCEPT TWO.
-//                    ACCEPT FOUR.
-//                    ACCEPT SIX.
-//                    ACCEPT RESULT.
-//                    ADD 2 TO 5 GIVING RESULT.
-//                    DISPLAY RESULT.
-//                    DISPLAY TWO.
-//                    DISPLAY FOUR.
-//                    ADD TWO TO FOUR GIVING RESULT.
-//                    DISPLAY TWO.
-//                    DISPLAY FOUR.
-//                    DISPLAY RESULT.
-//                    SUBTRACT TWO FROM FOUR GIVING RESULT.
-//                    DISPLAY RESULT.
-//                    MULTIPLY TWO BY FOUR GIVING RESULT.
-//                    DISPLAY RESULT.
-//                    DIVIDE TWO INTO FOUR.
-//                    DISPLAY FOUR.
-//                    DISPLAY SIX.
-//                    STOP.
-//                """;
 
         //Preprocessing
         String cleanedInput = BabyCobolPreprocessor.preprocess(input);

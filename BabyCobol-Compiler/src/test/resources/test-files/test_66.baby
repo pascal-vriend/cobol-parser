@@ -1,9 +1,0 @@
-       IDENTIFICATION DIVISION.
-       DATA DIVISION.
-       PROCEDURE D
-      -IVISION USING.
-
-           ALTER os TO PROCEED TO e35.
-          
-           CALL ";" USING BY CONTENT +6
-          .

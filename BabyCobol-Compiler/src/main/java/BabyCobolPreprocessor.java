@@ -1,3 +1,5 @@
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -158,11 +160,19 @@ public class BabyCobolPreprocessor {
         System.out.println("filename: " + fileName);
         String replacingClause = matcher.group(2); // May be null
 
-        Path includePath = Paths.get(baseDir).resolve(fileName);
-        if (!Files.exists(includePath)) {
-            throw new IOException("Included COPY file not found: " + includePath);
+        String resourcePath = "copy-files/" + fileName;
+        URL resource = Thread.currentThread().getContextClassLoader().getResource(resourcePath);
+
+        if (resource == null) {
+            throw new IOException("Included COPY file not found in test resources: " + resourcePath);
         }
 
+        Path includePath;
+        try {
+            includePath = Paths.get(resource.toURI());
+        } catch (URISyntaxException e) {
+            throw new RuntimeException(e);
+        }
         String fileContent = Files.readString(includePath);
 
         if (replacingClause != null) {

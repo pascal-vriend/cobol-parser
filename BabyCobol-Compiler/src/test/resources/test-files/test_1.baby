@@ -1,8 +1,0 @@
-       IDENTIFICATION DIVISION.
-           COPY "Q_,D6".
-       PROCEDUR
-      -E DIVISION USING
-           BY CONTENT 0 BY CONTENT vjme(7) BY VALUE FALSE BY CONTENT "" 
-      -    BY REFERENCE w9-k___qk7dzp-_ca BY REFERENCE woa4_p.
-         
-      -     .
