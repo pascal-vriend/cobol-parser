@@ -1,6 +1,7 @@
 import java.util.*;
 import java.util.stream.Collectors;
 
+import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
@@ -291,26 +292,95 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     @Override
     public Void visitDisplayStatement(BabyCobolParser.DisplayStatementContext ctx) {
-        for (BabyCobolParser.AtomicContext atomicCtx : ctx.atomic()) {
-            String output;
+
+        List<BabyCobolParser.AtomicContext> atomicList = ctx.atomic();
+
+
+        StringBuilder outputBuilder = new StringBuilder();
+
+
+
+        for (int i = 0; i < atomicList.size(); i++) {
+            BabyCobolParser.AtomicContext atomicCtx = atomicList.get(i);
+            String rawValue;
+
+            // 1. Get raw value
             if (atomicCtx.qualifiedName() != null) {
                 String fullPath = getQualifiedPath(atomicCtx.qualifiedName());
                 DataEntry entry = dataModel.findEntryByQualifiedName(fullPath);
                 if (entry == null || !entry.hasPicture()) {
                     throw new RuntimeException("DISPLAY: Variable not declared or has no PICTURE: " + fullPath);
                 }
-                output = variableValues.getOrDefault(fullPath.toUpperCase(), "<uninitialized>");
+                rawValue = variableValues.getOrDefault(fullPath.toUpperCase(), "<uninitialized>");
             } else if (atomicCtx.STRING() != null) {
-                output = atomicCtx.STRING().getText();
+                rawValue = stripQuotes(atomicCtx.STRING().getText());
             } else if (atomicCtx.NUMBER() != null) {
-                output = atomicCtx.NUMBER().getText();
+                rawValue = atomicCtx.NUMBER().getText();
             } else {
                 throw new RuntimeException("DISPLAY: Unsupported atomic type.");
             }
-            System.out.println("DISPLAY: " + output);
+
+            // 2. Apply optional DELIMITED BY
+            String processedValue = rawValue;
+
+            if (i < ctx.delimitedClause().size()) {
+                BabyCobolParser.DelimitedClauseContext delimitedCtx = ctx.delimitedClause(i);
+                Token delimToken = (Token) delimitedCtx.getChild(2).getPayload(); // 3rd token: SIZE / SPACE / STRING
+
+                switch (delimToken.getType()) {
+                    case BabyCobolParser.SPACE:
+                        processedValue = rawValue.trim();
+                        break;
+                    case BabyCobolParser.SIZE:
+                        if (atomicCtx.qualifiedName() != null) {
+                            String path = getQualifiedPath(atomicCtx.qualifiedName());
+                            DataEntry entry = dataModel.findEntryByQualifiedName(path);
+                            int size = entry.getPictureLength();
+                            processedValue = padOrTrim(rawValue, size);
+                        }
+                        break;
+                    case BabyCobolParser.STRING:
+                        String delimStr = stripQuotes(delimToken.getText());
+                        int idx = rawValue.indexOf(delimStr);
+                        processedValue = idx >= 0 ? rawValue.substring(0, idx) : rawValue;
+                        break;
+                }
+            }
+
+            outputBuilder.append(processedValue).append("\n");
+
+
+
+
         }
+// 3. Handle "WITH NO ADVANCING"
+        boolean noAdvancing = ctx.NO() != null && ctx.WITH() != null && ctx.ADVANCING() != null;
+        String finalOutput = outputBuilder.toString();
+        if (noAdvancing) {
+            // Remove all newlines and print once
+            finalOutput = finalOutput.replaceAll("\\r?\\n", "");
+            System.out.println("DISPLAY: " + finalOutput);
+        } else {
+            System.out.print("DISPLAY: " + finalOutput);
+        }
+
         return null;
+
+
     }
+
+    private String stripQuotes(String s) {
+        return s.length() >= 2 ? s.substring(1, s.length() - 1) : s;
+    }
+
+    private String padOrTrim(String s, int size) {
+        if (s.length() > size) {
+            return s.substring(0, size);
+        } else {
+            return String.format("%-" + size + "s", s);
+        }
+    }
+
 
     public static String getQualifiedPath(BabyCobolParser.QualifiedNameContext ctx) {
         List<TerminalNode> ids = ctx.ID();

@@ -220,8 +220,13 @@ copyStatement
     ;
 
 displayStatement
-    : DISPLAY (atomic ( DELIMITED BY (SIZE| SPACE | STRING))?)+ (WITH NO ADVANCING)?
+    : DISPLAY (atomic delimitedClause?) + (WITH NO ADVANCING)?
     ;
+
+delimitedClause
+    : DELIMITED BY (SIZE | SPACE | STRING)
+    ;
+
 
 
 arithmeticStatement

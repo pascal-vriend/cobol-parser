@@ -10,8 +10,16 @@ public class Main {
 
                 000003 DATA DIVISION.
                 000004 COPY "example.babycobol" REPLACING ===FOO=== BY ===BAR===.
-                000005 PROCEDURE DIVISION.
-                000006 STOP.
+                000005 01 TWO PICTURE IS 9.
+                
+                000006 PROCEDURE DIVISION.
+                000007 ACCEPT BAR.
+                000008 ACCEPT TWO.
+                000009 DISPLAY BAR TWO DELIMITED BY "2".
+                000010 DISPLAY BAR TWO.
+                000011 DISPLAY BAR TWO DELIMITED BY SPACE.
+                000012 DISPLAY BAR TWO DELIMITED BY SIZE WITH NO ADVANCING.
+                000013 STOP.
                 """;
 //        String input = """
 //                IDENTIFICATION DIVISION.
