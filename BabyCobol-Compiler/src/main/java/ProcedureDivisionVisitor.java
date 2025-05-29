@@ -8,10 +8,91 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
     private final Map<String, String> variableValues = new HashMap<>();
+
+    private final List<String> paragraphOrder = new ArrayList<>();
+    Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
     private final Scanner scanner = new Scanner(System.in);
 
     public ProcedureDivisionVisitor(DataDivisionVisitor dataModel) {
         this.dataModel = dataModel;
+    }
+
+
+    /**
+     * runs the first paragraph once if it is present.
+     */
+    public void runMain() {
+        if (paragraphOrder.isEmpty()) {
+            System.out.println("No entry point defined.");
+            return;
+        }
+
+        String entry = paragraphOrder.get(0);
+        List<BabyCobolParser.StatementContext> mainStmts = paragraphBodies.get(entry);
+
+        for (BabyCobolParser.StatementContext stmt : mainStmts) {
+            visit(stmt);
+        }
+    }
+
+    /**
+     * Visits each paragraph in the procedure division in order.
+     * put the paragraph itself into the order and put all sentences to the body hashmap.
+     */
+    @Override
+    public Void visitParagraph(BabyCobolParser.ParagraphContext ctx) {
+        String name = ctx.ID().getText();
+        paragraphOrder.add(name);
+        List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
+        for (BabyCobolParser.SentenceContext sentence : ctx.sentence()) {
+            statements.addAll(sentence.statement());
+        }
+        paragraphBodies.put(name, statements);
+        return null;
+    }
+
+
+    /**
+     * Visits a perform statement.
+     * handles both single paragraph PERFORM and PERFORM ID THROUGH ID.
+     * It also supports repetition using the TIMES clause.
+     */
+    @Override
+    public Void visitPerformStatement(BabyCobolParser.PerformStatementContext ctx) {
+        String startName = ctx.ID(0).getText();
+        String endName = ctx.ID().size() == 2 ? ctx.ID(1).getText() : startName;
+
+        int times = 1;
+        if (ctx.NUMBER() != null) {
+            times = Integer.parseInt(ctx.NUMBER().getText());
+        }
+
+        List<String> toExecute = collectParagraphRange(startName, endName);
+
+        for (int i = 0; i < times; i++) {
+            for (String name : toExecute) {
+                List<BabyCobolParser.StatementContext> statements = paragraphBodies.get(name);
+                if (statements == null) {
+                    throw new RuntimeException("Unknown paragraph: " + name);
+                }
+                for (BabyCobolParser.StatementContext stmt : statements) {
+                    visit(stmt);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private List<String> collectParagraphRange(String start, String end) {
+        int startIndex = paragraphOrder.indexOf(start);
+        int endIndex = paragraphOrder.indexOf(end);
+
+        if (startIndex == -1 || endIndex == -1 || startIndex > endIndex) {
+            throw new RuntimeException("Invalid PERFORM range: " + start + " THROUGH " + end);
+        }
+
+        return paragraphOrder.subList(startIndex, endIndex + 1);
     }
 
     @Override

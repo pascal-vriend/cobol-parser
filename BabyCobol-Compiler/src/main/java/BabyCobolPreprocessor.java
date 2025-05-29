@@ -56,6 +56,7 @@ public class BabyCobolPreprocessor {
                 "DATE-WRITTEN.", "DATE-COMPILED.", "SECURITY.", "PICTURE", "COPY"
         );
 
+        //TODO fix line continuation
         StringBuilder logicalLine = new StringBuilder();
         boolean previousContinued = false;
 

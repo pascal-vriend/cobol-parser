@@ -54,6 +54,8 @@ public class fileTests {
                         ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
                         procedureVisitor.visit(tree);
 
+                        procedureVisitor.runMain();
+
                         // Test: no syntax errors
                         assertEquals(0, parser.getNumberOfSyntaxErrors(),
                                      "Syntax errors found in " + file.getFileName());

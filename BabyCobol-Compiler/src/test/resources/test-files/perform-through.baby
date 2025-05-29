@@ -1,0 +1,18 @@
+      * PERFORM THROUGH test with paragraphs X to Z
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID.  PERFORM-THROUGH.
+       PROCEDURE DIVISION.
+       MAIN.
+           DISPLAY "START PERFORMING X THROUGH Z".
+           PERFORM X THROUGH Z.
+           DISPLAY "DONE PERFORMING".
+           STOP.
+
+       X.
+           DISPLAY "This is paragraph X".
+
+       Y.
+           DISPLAY "This is paragraph Y".
+
+       Z.
+           DISPLAY "This is paragraph Z".

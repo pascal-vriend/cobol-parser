@@ -1,0 +1,15 @@
+      * PERFORM + GO TO interplay example
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID.  PERFORM-TIMES.
+       DATA DIVISION.
+       01 PERFORM-COUNT PICTURE IS 9v9.
+       PROCEDURE DIVISION.
+       A.
+           MOVE "1.0" TO PERFORM-COUNT.
+           DISPLAY "PERFORMING B 3 TIMES".
+           PERFORM B 3 TIMES.
+       B.
+           DISPLAY "performed B " PERFORM-COUNT " times"
+           - WITH NO ADVANCING.
+           ADD 1 TO PERFORM-COUNT.
+           STOP.
