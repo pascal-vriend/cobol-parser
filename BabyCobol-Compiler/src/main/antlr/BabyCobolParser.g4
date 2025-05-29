@@ -93,9 +93,12 @@ representation
 
 //------------------------------------------------
 
-
 procedureDivision
-    :PROCEDURE DIVISION PERIOD sentence*
+    : PROCEDURE DIVISION PERIOD (sentence | paragraph)*
+    ;
+
+paragraph
+    : ID PERIOD sentence*
     ;
 
 sentence
