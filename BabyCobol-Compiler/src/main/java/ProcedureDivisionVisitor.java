@@ -8,6 +8,9 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
     private final Map<String, String> variableValues = new HashMap<>();
+    private String currentParagraph = null;
+    private BabyCobolParser.StatementContext currentStatementContext = null;
+
 
     private final List<String> paragraphOrder = new ArrayList<>();
     Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
@@ -27,13 +30,43 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             return;
         }
 
-        String entry = paragraphOrder.get(0);
-        List<BabyCobolParser.StatementContext> mainStmts = paragraphBodies.get(entry);
+        currentParagraph = paragraphOrder.get(0); // use field, NOT local variable
+        Set<String> visited = new HashSet<>();
 
-        for (BabyCobolParser.StatementContext stmt : mainStmts) {
-            visit(stmt);
+        while (currentParagraph != null) {
+            if (visited.contains(currentParagraph)) {
+                System.out.println("Detected infinite loop at paragraph: " + currentParagraph);
+                break;
+            }
+
+            visited.add(currentParagraph);
+            List<BabyCobolParser.StatementContext> statements = paragraphBodies.get(currentParagraph);
+            currentParagraph = null; // reset it. if GO TO sets it, we’ll pick up from there
+
+            for (BabyCobolParser.StatementContext stmt : statements) {
+                currentStatementContext = stmt;
+                visit(stmt);
+
+                if (currentParagraph != null) {
+                    break; // jump to new paragraph immediately
+                }
+            }
         }
     }
+
+
+    @Override
+    public Void visitGoToStatement(BabyCobolParser.GoToStatementContext ctx) {
+        String target = ctx.ID().getText();
+        if (!paragraphBodies.containsKey(target)) {
+            throw new RuntimeException("GO TO: Unknown paragraph " + target);
+        }
+
+        this.currentParagraph = target;
+        return null;
+    }
+
+
 
     /**
      * Visits each paragraph in the procedure division in order.
@@ -49,9 +82,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
         paragraphBodies.put(name, statements);
 
-        for(BabyCobolParser.StatementContext statement : statements) {
-            visitStatement(statement);
-        }
+
 
         return null;
     }
@@ -158,7 +189,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         // Extract operands (both qualifiedName and NUMBER_LITERAL)
         List<ParseTree> operands = ctx.children.stream()
                 .filter(child ->
-                        child instanceof BabyCobolParser.QualifiedNameContext || child.getText().matches("-?\\d+(\\.\\d+)?")
+                                child instanceof BabyCobolParser.QualifiedNameContext || child.getText().matches("-?\\d+(\\.\\d+)?")
                         // crude check for literals
                 ).toList();
 
@@ -316,8 +347,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                     } else {
                         System.out.printf("Skipping MOVE: Incompatible structure between %s (%s) and %s (%s)%n",
-                                          sourceEntry.getQualifiedName(), sourceEntry.hasPicture() ? "field" : "group",
-                                          targetEntry.getQualifiedName(), targetEntry.hasPicture() ? "field" : "group");
+                                sourceEntry.getQualifiedName(), sourceEntry.hasPicture() ? "field" : "group",
+                                targetEntry.getQualifiedName(), targetEntry.hasPicture() ? "field" : "group");
                     }
 
                 } catch (RuntimeException e) {
