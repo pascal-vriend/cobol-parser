@@ -13,15 +13,16 @@ public class Main {
                        PROGRAM-ID. PictureDemo.
                 
                        DATA DIVISION.
-                       01 A.
-                         03 B.
-                            05 C.
-                               06 D PICTURE IS 999.
-                       
+                       01 ONE PICTURE IS 9.
+                       01 TWO PICTURE IS 9.
+                
                        PROCEDURE DIVISION.
-                       ACCEPT D OF B.
-                       DISPLAY D OF A.
-                       DISPLAY D.
+                       TEST.
+                           ACCEPT ONE.
+                           ACCEPT TWO.
+                       TESTTWO.
+                           DISPLAY ONE.
+                           DISPLAY TWO.
                 """;
 
         //Preprocessing

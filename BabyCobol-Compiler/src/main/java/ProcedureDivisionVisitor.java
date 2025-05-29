@@ -48,6 +48,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             statements.addAll(sentence.statement());
         }
         paragraphBodies.put(name, statements);
+
+        for(BabyCobolParser.StatementContext statement : statements) {
+            visitStatement(statement);
+        }
+
         return null;
     }
 
