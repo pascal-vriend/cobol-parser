@@ -56,93 +56,92 @@ public class BabyCobolPreprocessor {
                 "DATE-WRITTEN.", "DATE-COMPILED.", "SECURITY.", "PICTURE", "COPY"
         );
 
-        //TODO fix line continuation
         StringBuilder logicalLine = new StringBuilder();
-        boolean previousContinued = false;
 
         for (int idx = 0; idx < cobolLines.size(); idx++) {
             BabyCobolLine cl = cobolLines.get(idx);
             logicalLine.append(cl.code);
 
-            if (cl.contMarker == '-') {
+            boolean isLastLine = idx == cobolLines.size() - 1;
+            boolean nextIsContinuation = !isLastLine && cobolLines.get(idx + 1).contMarker == '-';
 
-                previousContinued = true;
+            if (cl.contMarker == '-' || nextIsContinuation) {
                 continue;
+            }
+
+            // Process the complete logical line
+            String fullLine = logicalLine.toString().trim();
+            System.out.println("fullLine: " + fullLine);
+            logicalLine.setLength(0);
+
+            if (fullLine.toUpperCase().startsWith("COPY ")) {
+                try {
+                    System.out.println("COPY statement found");
+                    String copyExpanded = handleCopyStatement(fullLine, "BabyCobol-Compiler/src/main/exampleFiles");
+                    result.append(copyExpanded).append("\n");
+                } catch (IOException e) {
+                    System.err.println("Failed to process COPY statement: " + e.getMessage());
+                }
             } else {
-                previousContinued = false;
-                String fullLine = logicalLine.toString().trim();
-                System.out.println("fulline: " + fullLine);
-                if (fullLine.toUpperCase().startsWith("COPY ")) {
-                    try {
-                        System.out.println("copystatment found");
-                        String copyExpanded = handleCopyStatement(fullLine, "BabyCobol-Compiler/src/main/exampleFiles");
-                        result.append(copyExpanded).append("\n");
-                    } catch (IOException e) {
-                        System.err.println("Failed to process COPY statement: " + e.getMessage());
+                StringBuilder processedLine = new StringBuilder();
+                boolean inString = false;
+                char stringDelimiter = 0;
+                boolean inClauseValue = false;
+
+                int i = 0;
+                while (i < fullLine.length()) {
+                    char c = fullLine.charAt(i);
+
+                    if (!inString && (c == '"' || c == '\'')) {
+                        inString = true;
+                        stringDelimiter = c;
+                        processedLine.append(c);
+                        i++;
+                        continue;
                     }
-                } else {
-                    // Process normal line — uppercase except sensitive clause values
-                    StringBuilder processedLine = new StringBuilder();
-                    boolean inString = false;
-                    char stringDelimiter = 0;
-                    boolean inClauseValue = false;
 
-                    int i = 0;
-                    while (i < fullLine.length()) {
-                        char c = fullLine.charAt(i);
-
-                        if (!inString && (c == '"' || c == '\'')) {
-                            inString = true;
-                            stringDelimiter = c;
-                            processedLine.append(c);
-                            i++;
-                            continue;
+                    if (inString) {
+                        processedLine.append(c);
+                        if (c == stringDelimiter) {
+                            inString = false;
                         }
+                        i++;
+                        continue;
+                    }
 
-                        if (inString) {
-                            processedLine.append(c);
-                            if (c == stringDelimiter) {
-                                inString = false;
-                            }
-                            i++;
-                            continue;
+                    if (inClauseValue) {
+                        processedLine.append(c);
+                        if (c == '.') {
+                            inClauseValue = false;
                         }
+                        i++;
+                        continue;
+                    }
 
-                        if (inClauseValue) {
-                            processedLine.append(c);
-                            if (c == '.') {
-                                inClauseValue = false;
-                            }
-                            i++;
-                            continue;
+                    boolean matchedClause = false;
+                    for (String clause : sensitiveClauses) {
+                        if (fullLine.substring(i).toUpperCase().startsWith(clause)) {
+                            processedLine.append(clause);
+                            i += clause.length();
+                            inClauseValue = clause.endsWith(".");
+                            matchedClause = true;
+                            break;
                         }
+                    }
 
-                        boolean matchedClause = false;
-                        for (String clause : sensitiveClauses) {
-                            if (fullLine.substring(i).toUpperCase().startsWith(clause)) {
-                                processedLine.append(clause);
-                                i += clause.length();
-                                inClauseValue = clause.endsWith(".");
-                                matchedClause = true;
-                                break;
-                            }
-                        }
-                        if (matchedClause) continue;
-
+                    if (!matchedClause) {
                         processedLine.append(Character.toUpperCase(c));
                         i++;
                     }
-
-                    result.append(processedLine).append("\n");
                 }
 
-                // Reset logical line builder for next statement
-                logicalLine.setLength(0);
+                result.append(processedLine).append("\n");
             }
         }
 
         return result.toString();
     }
+
 
     public static String handleCopyStatement(String codeLine, String baseDir) throws IOException {
         // Match: COPY "file" [REPLACING ===X=== BY ===Y=== ...].
