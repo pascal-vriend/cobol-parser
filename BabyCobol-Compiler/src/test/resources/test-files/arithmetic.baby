@@ -7,24 +7,36 @@
        01 SIX PICTURE IS 9V9.
        01 RESULT PICTURE IS 9V9.
 
+       01 A.
+          03 B.
+             05 C PICTURE IS 99V9.
+
        PROCEDURE DIVISION.
            MOVE "2.0" TO TWO.
            MOVE "4.0" TO FOUR.
            MOVE "6.0" TO SIX.
            MOVE "8.0" TO RESULT.
+           MOVE "10.0" TO C.
+
            ADD 2 TO 5 GIVING RESULT.
            DISPLAY RESULT.
            DISPLAY TWO.
            DISPLAY FOUR.
+
            ADD TWO TO FOUR GIVING RESULT.
            DISPLAY TWO.
            DISPLAY FOUR.
            DISPLAY RESULT.
+
            SUBTRACT TWO FROM FOUR GIVING RESULT.
            DISPLAY RESULT.
+
            MULTIPLY TWO BY FOUR GIVING RESULT.
            DISPLAY RESULT.
+
            DIVIDE TWO INTO FOUR.
            DISPLAY FOUR.
            DISPLAY SIX.
+
+           ADD C TO C OF A.
            STOP.

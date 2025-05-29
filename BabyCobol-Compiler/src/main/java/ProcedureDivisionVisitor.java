@@ -61,7 +61,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     @Override
     public Void visitArithmeticStatement(BabyCobolParser.ArithmeticStatementContext ctx) {
-        // todo fix partial qualified paths
         String opName = ctx.ADD() != null ? "ADD"
                 : ctx.SUBTRACT() != null ? "SUBTRACT"
                 : ctx.MULTIPLY() != null ? "MULTIPLY"
@@ -73,9 +72,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         // Extract operands (both qualifiedName and NUMBER_LITERAL)
         List<ParseTree> operands = ctx.children.stream()
                 .filter(child ->
-                        child instanceof BabyCobolParser.QualifiedNameContext ||
-                                (child.getText().matches("-?\\d+(\\.\\d+)?")) // crude check for literals
-                ).collect(Collectors.toList());
+                        child instanceof BabyCobolParser.QualifiedNameContext || child.getText().matches("-?\\d+(\\.\\d+)?")
+                        // crude check for literals
+                ).toList();
 
         if (operands.size() < 2)
             throw new RuntimeException(opName + ": Not enough operands");
@@ -118,18 +117,22 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         if (hasGiving) {
             List<BabyCobolParser.QualifiedNameContext> targets = ctx.qualifiedName()
                     .subList(ctx.qualifiedName().size() - ctx.GIVING().size(), ctx.qualifiedName().size());
+
             for (BabyCobolParser.QualifiedNameContext qnCtx : targets) {
-                String givingPath = getQualifiedPath(qnCtx);
-                validateNumericVariable(opName, givingPath);
-                variableValues.put(givingPath, String.valueOf(result));
+                DataEntry entry = dataModel.resolveEntry(qnCtx);
+                if (entry == null || !entry.hasPicture() || !isNumeric(entry.getPicture())) {
+                    throw new RuntimeException(opName + ": Invalid target in GIVING clause: " + getQualifiedPath(qnCtx));
+                }
+                assignToTarget(entry, String.valueOf(result));
             }
         } else {
-            // No GIVING — store back in the TO variable (if it is a qualifiedName)
             ParseTree toTarget = operands.get(toIndex);
-            if (toTarget instanceof BabyCobolParser.QualifiedNameContext) {
-                String toPath = getQualifiedPath((BabyCobolParser.QualifiedNameContext) toTarget);
-                validateNumericVariable(opName, toPath);
-                variableValues.put(toPath, String.valueOf(result));
+            if (toTarget instanceof BabyCobolParser.QualifiedNameContext qnCtx) {
+                DataEntry entry = dataModel.resolveEntry(qnCtx);
+                if (entry == null || !entry.hasPicture() || !isNumeric(entry.getPicture())) {
+                    throw new RuntimeException(opName + ": Invalid target variable: " + getQualifiedPath(qnCtx));
+                }
+                assignToTarget(entry, String.valueOf(result));
             } else {
                 throw new RuntimeException(opName + ": Cannot assign result to a literal.");
             }
@@ -139,23 +142,25 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
     private double resolveOperand(ParseTree operand) {
-        if (operand instanceof BabyCobolParser.QualifiedNameContext) {
-            String path = getQualifiedPath((BabyCobolParser.QualifiedNameContext) operand);
-            validateNumericVariable("Operand", path);
-            String val = variableValues.get(path);
-            if (val == null) throw new RuntimeException("Operand: Variable not initialized: " + path);
+        if (operand instanceof BabyCobolParser.QualifiedNameContext qnCtx) {
+            DataEntry entry = dataModel.resolveEntry(qnCtx);
+            if (entry == null) {
+                throw new RuntimeException("Operand: Variable not declared: " + getQualifiedPath(qnCtx));
+            }
+            if (!entry.hasPicture()) {
+                throw new RuntimeException("Operand: Variable must have a PICTURE: " + entry.getQualifiedName());
+            }
+            if (!isNumeric(entry.getPicture())) {
+                throw new RuntimeException("Operand: Variable is not numeric: " + entry.getQualifiedName());
+            }
+            String val = variableValues.get(entry.getQualifiedName());
+            if (val == null) {
+                throw new RuntimeException("Operand: Variable not initialized: " + entry.getQualifiedName());
+            }
             return Double.parseDouble(val);
         } else {
-            // Handle number literals directly
-            return Double.parseDouble(operand.getText());
+            return Double.parseDouble(operand.getText()); // literal
         }
-    }
-
-    private void validateNumericVariable(String opName, String path) {
-        DataEntry entry = dataModel.findEntryByFullQualifiedName(path);
-        if (entry == null) throw new RuntimeException(opName + ": Variable not declared: " + path);
-        if (!entry.hasPicture()) throw new RuntimeException(opName + ": Variable must have a PICTURE: " + path);
-        if (!isNumeric(entry.getPicture())) throw new RuntimeException(opName + ": Variable is not numeric: " + path);
     }
 
     private boolean isNumeric(String picture) {
