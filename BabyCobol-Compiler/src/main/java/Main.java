@@ -7,10 +7,21 @@ public class Main {
     // moved testing to file tests. only use this for testing accept statements.
     // testing COPY statements in main is no longer possible from main since the base directory
     // is now the resource folder in the test directory
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args){
         String input = """
-                000001 IDENTIFICATION DIVISION.
-                000002 PROGRAM-ID. PictureDemo.
+                       IDENTIFICATION DIVISION.
+                       PROGRAM-ID. PictureDemo.
+                
+                       DATA DIVISION.
+                       01 A.
+                         03 B.
+                            05 C.
+                               06 D PICTURE IS 999.
+                       
+                       PROCEDURE DIVISION.
+                       ACCEPT D OF B.
+                       DISPLAY D OF A.
+                       DISPLAY D.
                 """;
 
         //Preprocessing

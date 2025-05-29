@@ -1,6 +1,10 @@
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
+
+//TODO fix the logic for storing like prictures. entries that use like should have the picture in picture, not like
 public class DataEntry {
     public String name;
     public int level;
@@ -11,9 +15,17 @@ public class DataEntry {
     public List<DataEntry> children = new ArrayList<>();
     public DataEntry parent; // For hierarchy resolution
 
+    /**
+     * @return A full qualified name for this instance by stacking parents with OF as a delimiter
+     */
     public String getQualifiedName() {
-        if (parent == null) return name;
-        return parent.getQualifiedName() + "." + name;
+        Deque<String> parts = new ArrayDeque<>();
+        DataEntry current = this;
+        while (current != null) {
+            parts.push(current.name.toUpperCase());
+            current = current.parent;
+        }
+        return String.join(" OF ", parts);
     }
 
     public boolean hasPicture() {
@@ -24,6 +36,8 @@ public class DataEntry {
         return like != null;
     }
 
+
+    //TODO fix (almost) duplicate code
     public int getPictureLength() {
         if (picture == null) return 0;
 
@@ -64,7 +78,6 @@ public class DataEntry {
         return totalLength;
     }
 
-
     public String getPicture() {
         return this.picture;
     }
@@ -81,14 +94,5 @@ public class DataEntry {
 
     public List<DataEntry> getChildren() {
         return children;
-    }
-
-    public DataEntry getChildByName(String childName) {
-        for (DataEntry child : children) {
-            if (child.name.equalsIgnoreCase(childName)) {
-                return child;
-            }
-        }
-        return null;
     }
 }
