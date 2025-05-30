@@ -1,0 +1,18 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID.  SUB-PROGRAM.
+       DATA DIVISION.
+       01 REF-ARG PICTURE IS 9.
+       01 CONTENT-ARG PICTURE IS 9.
+       01 VALUE-ARG PICTURE IS 9.
+       PROCEDURE DIVISION USING BY REFERENCE REF-ARG
+      - BY REFERENCE CONTENT-ARG
+      - BY REFERENCE VALUE-ARG.
+       A.
+           DISPLAY "Sub program starting".
+           ADD 5 TO REF-ARG.
+           ADD 5 TO CONTENT-ARG.
+           ADD 5 TO VALUE-ARG.
+           DISPLAY "Inside sub:".
+           DISPLAY "REF=" REF-ARG "
+      -    CONTENT=" CONTENT-ARG " VALUE=" VALUE-ARG.
+           STOP.

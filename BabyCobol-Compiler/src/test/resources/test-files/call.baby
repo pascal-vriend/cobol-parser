@@ -1,0 +1,22 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID.  MAIN-PROGRAM.
+       DATA DIVISION.
+       01 REF-VAL PICTURE IS 9.
+       01 CONTENT-VAL PICTURE IS 9.
+       01 VALUE-VAL PICTURE IS 9.
+       PROCEDURE DIVISION.
+       A.
+           MOVE 1 TO REF-VAL.
+           MOVE 2 TO CONTENT-VAL.
+           MOVE 3 TO VALUE-VAL.
+           DISPLAY "Before call:".
+           DISPLAY "REF=" REF-VAL " CONTENT=" CONTENT-VAL "
+      -     VALUE=" VALUE-VAL.
+           CALL "sub-program.baby"
+      -        USING BY REFERENCE REF-VAL
+      -              BY CONTENT CONTENT-VAL
+      -              BY VALUE VALUE-VAL.
+           DISPLAY "After call:".
+           DISPLAY "REF=" REF-VAL " CONTENT=" CONTENT-VAL "
+      -    VALUE=" VALUE-VAL.
+           STOP.

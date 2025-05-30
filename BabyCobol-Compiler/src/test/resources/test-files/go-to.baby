@@ -1,0 +1,23 @@
+                       IDENTIFICATION DIVISION.
+                       PROGRAM-ID. PictureDemo.
+
+                       DATA DIVISION.
+                       01 ONE PICTURE IS 9.
+                       01 TWO PICTURE IS 9.
+                       01 THREE PICTURE IS 9.
+
+                       PROCEDURE DIVISION.
+                       TEST.
+                           MOVE 1 TO ONE.
+                           MOVE 2 TO TWO.
+                           MOVE 3 TO THREE.
+                           GO TO TESTTHREE.
+                       TESTTWO.
+                           DISPLAY ONE.
+                           GO TO TESTFOUR.
+                       TESTTHREE.
+                           DISPLAY TWO.
+                           GO TO TESTTWO.
+                       TESTFOUR.
+                           DISPLAY THREE.
+                           STOP.

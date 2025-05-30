@@ -12,6 +12,7 @@
              05 C PICTURE IS 99V9.
 
        PROCEDURE DIVISION.
+       A.
            MOVE "2.0" TO TWO.
            MOVE "4.0" TO FOUR.
            MOVE "6.0" TO SIX.

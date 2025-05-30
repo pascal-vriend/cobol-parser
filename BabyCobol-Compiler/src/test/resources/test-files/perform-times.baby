@@ -10,6 +10,6 @@
            PERFORM B 3 TIMES.
        B.
            DISPLAY "performed B " PERFORM-COUNT " times"
-           - WITH NO ADVANCING.
+      -    WITH NO ADVANCING.
            ADD 1 TO PERFORM-COUNT.
            STOP.
