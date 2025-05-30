@@ -31,11 +31,12 @@ public class BabyCobolPreprocessor {
         }
 
         private String extractCode(String line) {
-            return line.length() >= 72 ? line.substring(7, 72).trim() : line.substring(7).trim();
+            return line.length() >= 72 ? line.substring(7, 72) : line.substring(7);
         }
     }
 
     public static String preprocess(String input) {
+        input = input.replace("\r\n", "\n").replace("\r", "\n");
         List<BabyCobolLine> cobolLines = new ArrayList<>();
         for (String line : input.split("\n")) {
             if (line.length() >= 7) {
