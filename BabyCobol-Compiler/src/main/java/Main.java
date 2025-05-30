@@ -1,6 +1,9 @@
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class Main {
 
 
@@ -13,15 +16,25 @@ public class Main {
                        PROGRAM-ID. PictureDemo.
                 
                        DATA DIVISION.
-                       01 A.
-                         03 B.
-                            05 C.
-                               06 D PICTURE IS 999.
-                       
+                       01 ONE PICTURE IS 9.
+                       01 TWO PICTURE IS 9.
+                       01 THREE PICTURE IS 9.
+                
                        PROCEDURE DIVISION.
-                       ACCEPT D OF B.
-                       DISPLAY D OF A.
-                       DISPLAY D.
+                       TEST.
+                           ACCEPT ONE.
+                           ACCEPT TWO.
+                           ACCEPT THREE.
+                           GO TO TESTTHREE.
+                       TESTTWO.
+                           DISPLAY ONE.
+                           GO TO TESTFOUR.
+                       TESTTHREE.
+                           DISPLAY TWO.
+                           GO TO TESTTWO.
+                       TESTFOUR.
+                           DISPLAY THREE. 
+                           STOP.
                 """;
 
         //Preprocessing
@@ -42,8 +55,12 @@ public class Main {
         System.out.println("Parsed Data Division Entries:");
         dataVisitor.printDataEntries();
         System.out.println(tree.toStringTree(parser));
+        Map<String, ParseTree> paragraphs = ParagraphMapper.mapParagraphs(tree);
+
+
         ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
         procedureVisitor.visit(tree);
+        procedureVisitor.runMain();
 
     }
 }

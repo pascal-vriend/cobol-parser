@@ -94,7 +94,7 @@ representation
 //------------------------------------------------
 
 procedureDivision
-    : PROCEDURE DIVISION PERIOD (sentence | paragraph)*
+    : PROCEDURE DIVISION PERIOD  paragraph+
     ;
 
 paragraph
