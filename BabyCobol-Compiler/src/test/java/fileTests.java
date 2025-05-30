@@ -36,8 +36,7 @@ public class fileTests {
 
                         parser.removeErrorListeners();
                         parser.addErrorListener(VerboseErrorListener.INSTANCE);
-
-                        // Use your start rule here
+                        
                         ParserRuleContext tree = parser.program();
 
                         // Visitors

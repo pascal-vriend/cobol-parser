@@ -1,3 +1,4 @@
+import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -129,6 +130,17 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
 
         return paragraphOrder.subList(startIndex, endIndex + 1);
+    }
+
+    //TODO include using clauses
+    @Override
+    public Void visitCallStatement(BabyCobolParser.CallStatementContext ctx) {
+        String pathString = ctx.STRING().getText().replace("\"", "");
+
+        System.out.println("CALLing program from file: " + pathString);
+        BabyCobolRunner.runBabyCobolProgram(pathString);
+
+        return null;
     }
 
     @Override

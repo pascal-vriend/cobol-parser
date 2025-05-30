@@ -94,7 +94,17 @@ representation
 //------------------------------------------------
 
 procedureDivision
-    : PROCEDURE DIVISION PERIOD  paragraph+
+    : PROCEDURE DIVISION usingClause? PERIOD paragraph+
+    ;
+
+usingClause
+    : (USING argument+)
+    ;
+
+argument
+    : BY REFERENCE qualifiedName     #ByReferenceArg
+    | BY CONTENT atomic              #ByContentArg
+    | BY VALUE atomic                #ByValueArg
     ;
 
 paragraph
@@ -113,6 +123,7 @@ statement
     | goToStatement
     | ifStatement
     | performStatement
+    | callStatement
     | signalStatement
     | copyStatement
     | displayStatement
@@ -177,7 +188,7 @@ booleanTerm
 booleanFactor
     : relation                           #RelationalCondition
     | BOOLEAN_LITERAL                    #LiteralCondition
-    | ID                                 #ConditionName
+    | qualifiedName                      #ConditionName
     | LPAREN booleanExpr RPAREN          #ParenthesizedCondition
     ;
 
@@ -214,6 +225,10 @@ performStatement
     : PERFORM ID (THROUGH ID)? (NUMBER TIMES)?
     ;
 
+callStatement
+    : CALL STRING usingClause?
+    ;
+
 signalStatement
     : SIGNAL (ID | OFF) (ON ERROR)?
     ;
@@ -234,20 +249,10 @@ delimitedClause
 
 arithmeticStatement
     : ADD (qualifiedName|NUMBER)+ TO (qualifiedName|NUMBER) (GIVING qualifiedName)*
-    | CALL STRING (USING argumentList)?
     | DIVIDE (qualifiedName|NUMBER) INTO ((qualifiedName)+ | ((qualifiedName|NUMBER) GIVING (qualifiedName+ | (qualifiedName REMAINDER ID))))
     | MULTIPLY (qualifiedName|NUMBER) BY (qualifiedName | NUMBER)+ (GIVING qualifiedName)?
     | SUBTRACT (qualifiedName|NUMBER)+ FROM (qualifiedName|NUMBER)+ (GIVING qualifiedName)*
     ;
-
-argumentList
-    : argument (argument)*
-    ;
-
-argument
-    : (BY REFERENCE ID | BY CONTENT NUMBER | BY VALUE NUMBER)
-    ;
-
 
 evaluateStatement
     : EVALUATE atomic (evaluateBranch)+ END_EVALUATE
