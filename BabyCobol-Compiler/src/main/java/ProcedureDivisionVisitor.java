@@ -1,5 +1,6 @@
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import org.antlr.v4.runtime.Token;
@@ -11,6 +12,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final Map<String, String> variableValues = new HashMap<>();
     private String currentParagraph = null;
     private BabyCobolParser.StatementContext currentStatementContext = null;
+    private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
+
 
 
     private final List<String> paragraphOrder = new ArrayList<>();
@@ -22,38 +25,63 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-    /**
-     * runs the first paragraph once if it is present.
-     */
+
     public void runMain() {
         if (paragraphOrder.isEmpty()) {
             System.out.println("No entry point defined.");
             return;
         }
 
-        currentParagraph = paragraphOrder.get(0); // use field, NOT local variable
-        Set<String> visited = new HashSet<>();
+        currentParagraph = paragraphOrder.get(0);
 
         while (currentParagraph != null) {
-            if (visited.contains(currentParagraph)) {
-                System.out.println("Detected infinite loop at paragraph: " + currentParagraph);
-                break;
+            if (!paragraphBodies.containsKey(currentParagraph)) {
+                throw new RuntimeException("Unknown paragraph: " + currentParagraph);
             }
 
-            visited.add(currentParagraph);
-            List<BabyCobolParser.StatementContext> statements = paragraphBodies.get(currentParagraph);
-            currentParagraph = null; // reset it. if GO TO sets it, we’ll pick up from there
+            List<BabyCobolParser.StatementContext> statements;
+
+// If altered, simulate "GO TO altered_target"
+            if (alterableJumps.containsKey(currentParagraph)) {
+                String alteredTarget = alterableJumps.get(currentParagraph).get();
+                currentParagraph = alteredTarget;
+                continue; // jump to altered paragraph
+            } else {
+                statements = paragraphBodies.get(currentParagraph);
+            }
+
+
+            String nextParagraph = getNextParagraph(currentParagraph);
+            String jumpTo = null;
 
             for (BabyCobolParser.StatementContext stmt : statements) {
+                currentParagraph = null; // <-- THIS IS KEY
                 currentStatementContext = stmt;
                 visit(stmt);
 
                 if (currentParagraph != null) {
-                    break; // jump to new paragraph immediately
+                    jumpTo = currentParagraph;
+                    break; // handle GO TO jump
                 }
+            }
+
+            if (jumpTo != null) {
+                currentParagraph = jumpTo;
+            } else {
+                currentParagraph = nextParagraph;
             }
         }
     }
+
+
+    private String getNextParagraph(String current) {
+        int idx = paragraphOrder.indexOf(current);
+        if (idx == -1 || idx + 1 >= paragraphOrder.size()) {
+            return null;
+        }
+        return paragraphOrder.get(idx + 1);
+    }
+
 
 
     @Override
@@ -69,24 +97,56 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
 
 
-    /**
-     * Visits each paragraph in the procedure division in order.
-     * put the paragraph itself into the order and put all sentences to the body hashmap.
-     */
+
     @Override
     public Void visitParagraph(BabyCobolParser.ParagraphContext ctx) {
         String name = ctx.ID().getText();
         paragraphOrder.add(name);
         List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
+
         for (BabyCobolParser.SentenceContext sentence : ctx.sentence()) {
             statements.addAll(sentence.statement());
         }
         paragraphBodies.put(name, statements);
 
+        // Check if this paragraph is alterable
+        if (ctx.sentence().size() == 1 && statements.size() == 1) {
+            System.out.println("paragraph wiht one statement found");
+            BabyCobolParser.StatementContext stmt = statements.get(0);
+            if (stmt.goToStatement() != null) {
+                System.out.println("paragraph only has goto");
+                String originalTarget = stmt.goToStatement().ID().getText();
 
+                alterableJumps.put(name, new AtomicReference<>(originalTarget));
+
+            }
+        }
 
         return null;
     }
+
+    @Override
+    public Void visitAlterStatement(BabyCobolParser.AlterStatementContext ctx) {
+        String fromParagraph = ctx.ID(0).getText();
+        String toParagraph = ctx.ID(1).getText();
+
+        if (!paragraphBodies.containsKey(fromParagraph)) {
+            throw new RuntimeException("ALTER: Unknown paragraph " + fromParagraph);
+        }
+
+        if (!paragraphBodies.containsKey(toParagraph)) {
+            throw new RuntimeException("ALTER: Target paragraph does not exist: " + toParagraph);
+        }
+
+        AtomicReference<String> ref = alterableJumps.get(fromParagraph);
+        if (ref == null) {
+            throw new RuntimeException("ALTER: Paragraph " + fromParagraph + " is not alterable.");
+        }
+
+        ref.set(toParagraph); // Redirect GO TO
+        return null;
+    }
+
 
 
     /**
@@ -133,15 +193,15 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
     //TODO include using clauses
-    @Override
-    public Void visitCallStatement(BabyCobolParser.CallStatementContext ctx) {
-        String pathString = ctx.STRING().getText().replace("\"", "");
-
-        System.out.println("CALLing program from file: " + pathString);
-        BabyCobolRunner.runBabyCobolProgram(pathString);
-
-        return null;
-    }
+//    @Override
+//    public Void visitCallStatement(BabyCobolParser.CallStatementContext ctx) {
+//        String pathString = ctx.STRING().getText().replace("\"", "");
+//
+//        System.out.println("CALLing program from file: " + pathString);
+//        BabyCobolRunner.runBabyCobolProgram(pathString);
+//
+//        return null;
+//    }
 
     @Override
     public Void visitAcceptStatement(BabyCobolParser.AcceptStatementContext ctx) {

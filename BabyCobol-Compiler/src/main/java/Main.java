@@ -25,13 +25,12 @@ public class Main {
                            ACCEPT ONE.
                            ACCEPT TWO.
                            ACCEPT THREE.
-                           GO TO TESTTHREE.
+                           ALTER TESTTWO TO PROCEED TO TESTFOUR.
                        TESTTWO.
-                           DISPLAY ONE.
-                           GO TO TESTFOUR.
+                           GO TO TESTTHREE.
                        TESTTHREE.
                            DISPLAY TWO.
-                           GO TO TESTTWO.
+                           DISPLAY THREE.
                        TESTFOUR.
                            DISPLAY THREE. 
                            STOP.
