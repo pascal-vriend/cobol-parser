@@ -87,6 +87,21 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     @Override
     public Void visitGoToStatement(BabyCobolParser.GoToStatementContext ctx) {
         String target = ctx.ID().getText();
+
+        if (variableValues.get(target) != null) {
+            // It's a variable — resolve at runtime
+            String value = variableValues.get(target);
+            if (value == null) {
+                throw new RuntimeException("GO TO: Field '" + target + "' has no value.");
+            }
+
+            if (!paragraphBodies.containsKey(value)) {
+                throw new RuntimeException("GO TO: Field value '" + value + "' is not a known paragraph.");
+            }
+
+            target = value; // dynamic resolution complete
+        }
+
         if (!paragraphBodies.containsKey(target)) {
             throw new RuntimeException("GO TO: Unknown paragraph " + target);
         }
@@ -94,6 +109,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         this.currentParagraph = target;
         return null;
     }
+
 
 
 
@@ -127,6 +143,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     @Override
     public Void visitAlterStatement(BabyCobolParser.AlterStatementContext ctx) {
+
+
+
+
         String fromParagraph = ctx.ID(0).getText();
         String toParagraph = ctx.ID(1).getText();
 
@@ -134,7 +154,19 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             throw new RuntimeException("ALTER: Unknown paragraph " + fromParagraph);
         }
 
-        if (!paragraphBodies.containsKey(toParagraph)) {
+        if (variableValues.get(toParagraph) != null) {
+            // It's a variable — resolve at runtime
+            String value = variableValues.get(toParagraph);
+            if (value == null) {
+                throw new RuntimeException("GO TO: Field '" + value + "' has no value.");
+            }
+
+            if (!paragraphBodies.containsKey(value)) {
+                throw new RuntimeException("GO TO: Field value '" + value + "' is not a known paragraph.");
+            }
+
+            toParagraph = value; // dynamic resolution complete
+        } else if (!paragraphBodies.containsKey(toParagraph)) {
             throw new RuntimeException("ALTER: Target paragraph does not exist: " + toParagraph);
         }
 

@@ -16,23 +16,31 @@ public class Main {
                        PROGRAM-ID. PictureDemo.
                 
                        DATA DIVISION.
+                       01 TARGET PICTURE IS X(1).
+                       01 TARGETTWO PICTURE IS X(1).
                        01 ONE PICTURE IS 9.
                        01 TWO PICTURE IS 9.
                        01 THREE PICTURE IS 9.
                 
                        PROCEDURE DIVISION.
-                       TEST.
+                       A.
+                           ACCEPT TARGET.
+                           ACCEPT TARGETTWO.
                            ACCEPT ONE.
                            ACCEPT TWO.
                            ACCEPT THREE.
-                           ALTER TESTTWO TO PROCEED TO TESTFOUR.
-                       TESTTWO.
-                           GO TO TESTTHREE.
-                       TESTTHREE.
+                           ALTER B TO PROCEED TO C.
+                       B.
+                           GO TO TARGET.
+                       C.
+                           DISPLAY ONE.
                            DISPLAY TWO.
+                           GO TO E.
+                       D.
+                           DISPLAY TWO.
+                           DISPLAY ONE.
+                       E.
                            DISPLAY THREE.
-                       TESTFOUR.
-                           DISPLAY THREE. 
                            STOP.
                 """;
 
