@@ -1,0 +1,31 @@
+                       IDENTIFICATION DIVISION.
+                       PROGRAM-ID. PictureDemo.
+
+                       DATA DIVISION.
+                       01 TARGET PICTURE IS X(1).
+                       01 TARGETTWO PICTURE IS X(1).
+                       01 ONE PICTURE IS 9.
+                       01 TWO PICTURE IS 9.
+                       01 THREE PICTURE IS 9.
+
+                       PROCEDURE DIVISION.
+                       A.
+                           ACCEPT TARGET.
+                           ACCEPT TARGETTWO.
+                           ACCEPT ONE.
+                           ACCEPT TWO.
+                           ACCEPT THREE.
+                           ALTER B TO PROCEED TO C.
+                       B.
+                           GO TO TARGET.
+                       C.
+                           DISPLAY ONE.
+                           DISPLAY TWO.
+                           STOP.
+                           GO TO E.
+                       D.
+                           DISPLAY TWO.
+                           DISPLAY ONE.
+                       E.
+                           DISPLAY THREE.
+                           STOP.
