@@ -11,6 +11,8 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+
+//TODO visit stop stament.
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
     private String currentParagraph = null;
@@ -20,7 +22,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
 
-    private List<ArgumentBinding> parameterBindings = new ArrayList<>();
     private final List<String> paragraphOrder = new ArrayList<>();
     private final Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
     private final Scanner scanner = new Scanner(System.in);
@@ -118,8 +119,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             return;
         }
 
-        this.parameterBindings = bindings;
-
         for (int i = 0; i < expectedSignature.size(); i++) {
             CallSignatureEntry sig = expectedSignature.get(i);
             ArgumentBinding binding = bindings.get(i);
@@ -158,9 +157,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     public Void visitGoToStatement(BabyCobolParser.GoToStatementContext ctx) {
         String target = ctx.ID().getText();
 
-        if (variableValues.get(target) != null) {
+        if (dataModel.findEntryByFullQualifiedName(target) != null) {
             // It's a variable — resolve at runtime
-            String value = variableValues.get(target);
+            String value = dataModel.findEntryByFullQualifiedName(target).getValue();
             if (value == null) {
                 throw new RuntimeException("GO TO: Field '" + target + "' has no value.");
             }
@@ -224,9 +223,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             throw new RuntimeException("ALTER: Unknown paragraph " + fromParagraph);
         }
 
-        if (variableValues.get(toParagraph) != null) {
+        if (dataModel.findEntryByFullQualifiedName(toParagraph) != null) {
             // It's a variable — resolve at runtime
-            String value = variableValues.get(toParagraph);
+            String value = dataModel.findEntryByFullQualifiedName(toParagraph).getValue();
             if (value == null) {
                 throw new RuntimeException("GO TO: Field '" + value + "' has no value.");
             }
