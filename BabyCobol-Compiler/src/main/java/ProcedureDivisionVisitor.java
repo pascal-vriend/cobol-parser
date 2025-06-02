@@ -192,7 +192,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
 
         for (BabyCobolParser.SentenceContext sentence : ctx.sentence()) {
-            statements.addAll(sentence.statement());
+            statements.add(sentence.statement());
         }
         paragraphBodies.put(name, statements);
 

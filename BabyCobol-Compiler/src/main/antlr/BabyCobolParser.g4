@@ -112,7 +112,7 @@ paragraph
     ;
 
 sentence
-    : (statement)+ PERIOD
+    : statement PERIOD
     ;
 
 
@@ -263,7 +263,19 @@ evaluateBranch
     ;
 
 loopStatement
-    : LOOP (statement)+ END_LOOP
+    : LOOP (varying|while|until|statement)* END
+    ;
+
+varying
+    : VARYING qualifiedName? ((FROM atomic)|(TO atomic)|(BY atomic))*
+    ;
+
+while
+    : WHILE booleanExpr
+    ;
+
+until
+    : UNTIL booleanExpr
     ;
 
 atomic
