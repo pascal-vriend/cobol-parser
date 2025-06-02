@@ -8,8 +8,10 @@
            MOVE "1.0" TO PERFORM-COUNT.
            DISPLAY "PERFORMING B 3 TIMES".
            PERFORM B 3 TIMES.
+           STOP.
        B.
            DISPLAY "performed B " PERFORM-COUNT " times"
       -    WITH NO ADVANCING.
            ADD 1 TO PERFORM-COUNT.
-           STOP.
+       EXTRA.
+           DISPLAY "This should not be displayed.".

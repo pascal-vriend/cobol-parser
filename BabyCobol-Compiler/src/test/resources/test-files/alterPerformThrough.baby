@@ -1,0 +1,20 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AlterThroughTest.
+
+       PROCEDURE DIVISION.
+       MAIN.
+           ALTER Middle TO PROCEED TO Skip.
+           PERFORM Start THROUGH Final.
+           DISPLAY "This should not be displayed because of STOP
+      -    inside Final.".
+       Start.
+           DISPLAY "Start reached.".
+       Middle.
+           GO TO DisplayMiddle.
+       Final.
+           DISPLAY "End reached.".
+           STOP.
+       Skip.
+           DISPLAY "Skip reached instead of Middle.".
+       DisplayMiddle.
+           DISPLAY "Middle reached.".

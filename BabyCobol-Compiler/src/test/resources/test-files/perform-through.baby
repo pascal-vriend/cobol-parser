@@ -16,3 +16,5 @@
 
        Z.
            DISPLAY "This is paragraph Z".
+       EXTRA.
+           DISPLAY "This should not be displayed.".

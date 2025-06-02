@@ -10,11 +10,11 @@
 
                        PROCEDURE DIVISION.
                        A.
-                           ACCEPT TARGET.
-                           ACCEPT TARGETTWO.
-                           ACCEPT ONE.
-                           ACCEPT TWO.
-                           ACCEPT THREE.
+                           MOVE "A" TO TARGET.
+                           MOVE "B" TO TARGETTWO.
+                           MOVE 1 TO ONE.
+                           MOVE 2 TO TWO.
+                           MOVE 3 TO THREE.
                            ALTER B TO PROCEED TO C.
                        B.
                            GO TO TARGET.
