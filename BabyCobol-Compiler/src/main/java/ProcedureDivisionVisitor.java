@@ -1,6 +1,8 @@
 import call.ArgumentBinding;
 import call.CallSignatureEntry;
+import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import model.DataEntry;
@@ -12,6 +14,9 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
     private String currentParagraph = null;
+    private BabyCobolParser.StatementContext currentStatementContext = null;
+    private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
+
 
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
 
@@ -56,11 +61,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-    /**
-     * runs the first paragraph once if it is present.
-     */
-    public void runMain() {
 
+    public void runMain() {
         if (paragraphOrder.isEmpty()) {
             System.out.println("Cannot run program: No entry point defined.");
             return;
@@ -71,21 +73,40 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         Set<String> visited = new HashSet<>();
 
         while (currentParagraph != null) {
-            if (visited.contains(currentParagraph)) {
-                System.out.println("Detected infinite loop at paragraph: " + currentParagraph);
-                break;
+            if (!paragraphBodies.containsKey(currentParagraph)) {
+                throw new RuntimeException("Unknown paragraph: " + currentParagraph);
             }
 
-            visited.add(currentParagraph);
-            List<BabyCobolParser.StatementContext> statements = paragraphBodies.get(currentParagraph);
-            currentParagraph = null; // reset it. if GO TO sets it, we’ll pick up from there
+            List<BabyCobolParser.StatementContext> statements;
+
+// If altered, simulate "GO TO altered_target"
+            if (alterableJumps.containsKey(currentParagraph)) {
+                String alteredTarget = alterableJumps.get(currentParagraph).get();
+                currentParagraph = alteredTarget;
+                continue; // jump to altered paragraph
+            } else {
+                statements = paragraphBodies.get(currentParagraph);
+            }
+
+
+            String nextParagraph = getNextParagraph(currentParagraph);
+            String jumpTo = null;
 
             for (BabyCobolParser.StatementContext stmt : statements) {
+                currentParagraph = null; // <-- THIS IS KEY
+                currentStatementContext = stmt;
                 visit(stmt);
 
                 if (currentParagraph != null) {
-                    break; // jump to new paragraph immediately
+                    jumpTo = currentParagraph;
+                    break; // handle GO TO jump
                 }
+            }
+
+            if (jumpTo != null) {
+                currentParagraph = jumpTo;
+            } else {
+                currentParagraph = nextParagraph;
             }
         }
         System.out.println("end of program");
@@ -123,9 +144,34 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    private String getNextParagraph(String current) {
+        int idx = paragraphOrder.indexOf(current);
+        if (idx == -1 || idx + 1 >= paragraphOrder.size()) {
+            return null;
+        }
+        return paragraphOrder.get(idx + 1);
+    }
+
+
+
     @Override
     public Void visitGoToStatement(BabyCobolParser.GoToStatementContext ctx) {
         String target = ctx.ID().getText();
+
+        if (variableValues.get(target) != null) {
+            // It's a variable — resolve at runtime
+            String value = variableValues.get(target);
+            if (value == null) {
+                throw new RuntimeException("GO TO: Field '" + target + "' has no value.");
+            }
+
+            if (!paragraphBodies.containsKey(value)) {
+                throw new RuntimeException("GO TO: Field value '" + value + "' is not a known paragraph.");
+            }
+
+            target = value; // dynamic resolution complete
+        }
+
         if (!paragraphBodies.containsKey(target)) {
             throw new RuntimeException("GO TO: Unknown paragraph " + target);
         }
@@ -136,24 +182,73 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
 
 
-    /**
-     * Visits each paragraph in the procedure division in order.
-     * put the paragraph itself into the order and put all sentences to the body hashmap.
-     */
+
+
     @Override
     public Void visitParagraph(BabyCobolParser.ParagraphContext ctx) {
         String name = ctx.ID().getText();
         paragraphOrder.add(name);
         List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
+
         for (BabyCobolParser.SentenceContext sentence : ctx.sentence()) {
             statements.addAll(sentence.statement());
         }
         paragraphBodies.put(name, statements);
 
+        // Check if this paragraph is alterable
+        if (ctx.sentence().size() == 1 && statements.size() == 1) {
+            System.out.println("paragraph wiht one statement found");
+            BabyCobolParser.StatementContext stmt = statements.get(0);
+            if (stmt.goToStatement() != null) {
+                System.out.println("paragraph only has goto");
+                String originalTarget = stmt.goToStatement().ID().getText();
 
+                alterableJumps.put(name, new AtomicReference<>(originalTarget));
+
+            }
+        }
 
         return null;
     }
+
+    @Override
+    public Void visitAlterStatement(BabyCobolParser.AlterStatementContext ctx) {
+
+
+
+
+        String fromParagraph = ctx.ID(0).getText();
+        String toParagraph = ctx.ID(1).getText();
+
+        if (!paragraphBodies.containsKey(fromParagraph)) {
+            throw new RuntimeException("ALTER: Unknown paragraph " + fromParagraph);
+        }
+
+        if (variableValues.get(toParagraph) != null) {
+            // It's a variable — resolve at runtime
+            String value = variableValues.get(toParagraph);
+            if (value == null) {
+                throw new RuntimeException("GO TO: Field '" + value + "' has no value.");
+            }
+
+            if (!paragraphBodies.containsKey(value)) {
+                throw new RuntimeException("GO TO: Field value '" + value + "' is not a known paragraph.");
+            }
+
+            toParagraph = value; // dynamic resolution complete
+        } else if (!paragraphBodies.containsKey(toParagraph)) {
+            throw new RuntimeException("ALTER: Target paragraph does not exist: " + toParagraph);
+        }
+
+        AtomicReference<String> ref = alterableJumps.get(fromParagraph);
+        if (ref == null) {
+            throw new RuntimeException("ALTER: Paragraph " + fromParagraph + " is not alterable.");
+        }
+
+        ref.set(toParagraph); // Redirect GO TO
+        return null;
+    }
+
 
 
     /**
