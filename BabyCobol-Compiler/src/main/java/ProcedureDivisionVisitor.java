@@ -1,24 +1,58 @@
-import java.nio.file.Path;
+import call.ArgumentBinding;
+import call.CallSignatureEntry;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import model.DataEntry;
+import model.PictureValidator;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
-    private final Map<String, String> variableValues = new HashMap<>();
     private String currentParagraph = null;
-    private BabyCobolParser.StatementContext currentStatementContext = null;
 
+    private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
 
+    private List<ArgumentBinding> parameterBindings = new ArrayList<>();
     private final List<String> paragraphOrder = new ArrayList<>();
-    Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
+    private final Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
     private final Scanner scanner = new Scanner(System.in);
 
     public ProcedureDivisionVisitor(DataDivisionVisitor dataModel) {
         this.dataModel = dataModel;
+    }
+
+    public List<CallSignatureEntry> getExpectedSignature() {
+        return expectedSignature;
+    }
+
+    @Override
+    public Void visitProcedureDivision(BabyCobolParser.ProcedureDivisionContext ctx) {
+        if (ctx.usingClause() != null) {
+            for (BabyCobolParser.ArgumentContext argCtx : ctx.usingClause().argument()) {
+                CallSignatureEntry.Mode mode;
+                String variableName;
+
+                if (argCtx instanceof BabyCobolParser.ByReferenceArgContext) {
+                    mode = CallSignatureEntry.Mode.BY_REFERENCE;
+                    variableName = ((BabyCobolParser.ByReferenceArgContext) argCtx).qualifiedName().getText();
+                } else if (argCtx instanceof BabyCobolParser.ByContentArgContext) {
+                    mode = CallSignatureEntry.Mode.BY_CONTENT;
+                    variableName = ((BabyCobolParser.ByContentArgContext) argCtx).atomic().getText();
+                } else if (argCtx instanceof BabyCobolParser.ByValueArgContext) {
+                    mode = CallSignatureEntry.Mode.BY_VALUE;
+                    variableName = ((BabyCobolParser.ByValueArgContext) argCtx).atomic().getText();
+                } else {
+                    continue;
+                }
+
+                expectedSignature.add(new CallSignatureEntry(mode, variableName));
+            }
+        }
+
+        return super.visitProcedureDivision(ctx);
     }
 
 
@@ -26,11 +60,13 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
      * runs the first paragraph once if it is present.
      */
     public void runMain() {
+
         if (paragraphOrder.isEmpty()) {
-            System.out.println("No entry point defined.");
+            System.out.println("Cannot run program: No entry point defined.");
             return;
         }
 
+        System.out.println("output of program:");
         currentParagraph = paragraphOrder.get(0); // use field, NOT local variable
         Set<String> visited = new HashSet<>();
 
@@ -45,11 +81,42 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             currentParagraph = null; // reset it. if GO TO sets it, we’ll pick up from there
 
             for (BabyCobolParser.StatementContext stmt : statements) {
-                currentStatementContext = stmt;
                 visit(stmt);
 
                 if (currentParagraph != null) {
                     break; // jump to new paragraph immediately
+                }
+            }
+        }
+        System.out.println("end of program");
+    }
+
+    public void setParameterBindings(List<ArgumentBinding> bindings) {
+        if (bindings.size() != expectedSignature.size()) {
+            System.err.println("Binding mismatch: Expected " + expectedSignature.size() + " arguments, got " + bindings.size());
+            return;
+        }
+
+        this.parameterBindings = bindings;
+
+        for (int i = 0; i < expectedSignature.size(); i++) {
+            CallSignatureEntry sig = expectedSignature.get(i);
+            ArgumentBinding binding = bindings.get(i);
+
+            DataEntry calleeEntry = dataModel.findEntryByFullQualifiedName(sig.variableName);
+            if (calleeEntry == null) {
+                System.err.println("Missing callee parameter: " + sig.variableName);
+                continue;
+            }
+
+            switch (binding.getMode()) {
+                case BY_REFERENCE -> {
+                    calleeEntry.setReference(binding.getCallerEntry());
+                }
+                case BY_CONTENT, BY_VALUE -> {
+                    // Set callee copy from caller value
+                    String val = binding.getResolvedValue();
+                    calleeEntry.setValue(val);
                 }
             }
         }
@@ -132,16 +199,90 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return paragraphOrder.subList(startIndex, endIndex + 1);
     }
 
-    //TODO include using clauses
+    //TODO fix picture for binding entry
     @Override
     public Void visitCallStatement(BabyCobolParser.CallStatementContext ctx) {
         String pathString = ctx.STRING().getText().replace("\"", "");
-
         System.out.println("CALLing program from file: " + pathString);
-        BabyCobolRunner.runBabyCobolProgram(pathString);
+
+        ProcedureDivisionVisitor calleeProcedureVisitor = BabyCobolRunner.runBabyCobolProgram(pathString);
+        if (calleeProcedureVisitor == null) {
+            System.err.println("Could not load callee program.");
+            return null;
+        }
+
+        List<CallSignatureEntry> actual = new ArrayList<>();
+        List<ArgumentBinding> bindings = new ArrayList<>();
+
+        for (BabyCobolParser.ArgumentContext argCtx : ctx.usingClause().argument()) {
+            CallSignatureEntry.Mode sigMode;
+            ArgumentBinding.Mode bindMode;
+            String varName;
+            DataEntry entry;
+
+            if (argCtx instanceof BabyCobolParser.ByReferenceArgContext refArg) {
+                sigMode = CallSignatureEntry.Mode.BY_REFERENCE;
+                bindMode = ArgumentBinding.Mode.BY_REFERENCE;
+                varName = refArg.qualifiedName().getText();
+                entry = dataModel.resolveEntry(refArg.qualifiedName());
+                if (entry == null) {
+                    System.err.println("CALL failed: variable " + varName + " not found in caller.");
+                    return null;
+                }
+            } else if (argCtx instanceof BabyCobolParser.ByContentArgContext contentArg) {
+                sigMode = CallSignatureEntry.Mode.BY_CONTENT;
+                bindMode = ArgumentBinding.Mode.BY_CONTENT;
+                varName = contentArg.atomic().getText();
+                String val = resolveAtomic(contentArg.atomic());
+                entry = new DataEntry();
+                entry.level = -1;
+                entry.name = "TEMP_CONTENT_ARG";
+                entry.picture = "X(" + val.length() + ")";
+                entry.setValue(val);
+            } else if (argCtx instanceof BabyCobolParser.ByValueArgContext valueArg) {
+                sigMode = CallSignatureEntry.Mode.BY_VALUE;
+                bindMode = ArgumentBinding.Mode.BY_VALUE;
+                varName = valueArg.atomic().getText();
+                String val = resolveAtomic(valueArg.atomic());
+                entry = new DataEntry();
+                entry.level = -1;
+                entry.name = "TEMP_VALUE_ARG";
+                entry.picture = "X(" + val.length() + ")";
+                entry.setValue(val);
+            } else {
+                continue;
+            }
+
+            actual.add(new CallSignatureEntry(sigMode, varName));
+            bindings.add(new ArgumentBinding(bindMode, entry));
+        }
+
+        // Verify count
+        List<CallSignatureEntry> expected = calleeProcedureVisitor.getExpectedSignature();
+        if (expected.size() != actual.size()) {
+            System.err.printf("CALL signature mismatch: expected %d arguments, got %d.%n",
+                              expected.size(), actual.size());
+            return null;
+        }
+
+        // Verify mode compatibility
+        for (int i = 0; i < expected.size(); i++) {
+            CallSignatureEntry expectedEntry = expected.get(i);
+            CallSignatureEntry actualEntry = actual.get(i);
+
+            if (expectedEntry.mode != actualEntry.mode) {
+                System.err.printf("CALL signature mismatch at position %d: expected mode %s but got %s for variable '%s'%n",
+                                  i + 1, expectedEntry.mode, actualEntry.mode, actualEntry.variableName);
+            }
+        }
+
+
+        calleeProcedureVisitor.setParameterBindings(bindings);
+        calleeProcedureVisitor.runMain();
 
         return null;
     }
+
 
     @Override
     public Void visitAcceptStatement(BabyCobolParser.AcceptStatementContext ctx) {
@@ -282,7 +423,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             if (!isNumeric(entry.getPicture())) {
                 throw new RuntimeException("Operand: Variable is not numeric: " + entry.getQualifiedName());
             }
-            String val = variableValues.get(entry.getQualifiedName());
+            String val = entry.getValue();
             if (val == null) {
                 throw new RuntimeException("Operand: Variable not initialized: " + entry.getQualifiedName());
             }
@@ -343,7 +484,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                             DataEntry sourceChild = sourceChildren.get(targetChild.getName().toUpperCase());
                             if (sourceChild != null) {
-                                String sourceVal = variableValues.getOrDefault(sourceChild.getQualifiedName().toUpperCase(), "");
+                                String sourceVal = sourceChild.getValue();
                                 String resolvedVal = resolveMoveValue(sourceVal, targetChild.getPicture());
                                 assignToTarget(targetChild, resolvedVal);
                                 System.out.printf("MOVE CORRESPONDING: Set %s = '%s'%n", targetChild.getQualifiedName(), resolvedVal);
@@ -352,7 +493,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                     } else if (sourceEntry.hasPicture() && targetEntry.hasPicture()) {
                         // Regular MOVE between two field items
-                        String val = variableValues.getOrDefault(sourceEntry.getQualifiedName().toUpperCase(), "");
+                        String val = sourceEntry.getValue();
                         String resolvedVal = resolveMoveValue(val, targetEntry.getPicture());
                         assignToTarget(targetEntry, resolvedVal);
                         System.out.printf("MOVE: Set %s = '%s'%n", targetEntry.getQualifiedName(), resolvedVal);
@@ -395,7 +536,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             throw new RuntimeException("No valid PICTURE.");
         }
         PictureValidator.validate(targetEntry.getPicture(), value);
-        variableValues.put(targetEntry.getQualifiedName().toUpperCase(), value);
+        targetEntry.setValue(value);
     }
 
     @Override
@@ -416,15 +557,15 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             if (atomicCtx.qualifiedName() != null) {
                 DataEntry entry = dataModel.resolveEntry(atomicCtx.qualifiedName());
                 if (entry == null || !entry.hasPicture()) {
-                    throw new RuntimeException("DISPLAY: Variable not declared or has no PICTURE: " +  getQualifiedPath(atomicCtx.qualifiedName()));
+                    throw new RuntimeException("Variable not declared or has no PICTURE: " +  getQualifiedPath(atomicCtx.qualifiedName()));
                 }
-                rawValue = variableValues.getOrDefault(entry.getQualifiedName(), "<uninitialized>");
+                rawValue = entry.getValue();
             } else if (atomicCtx.STRING() != null) {
                 rawValue = stripQuotes(atomicCtx.STRING().getText());
             } else if (atomicCtx.NUMBER() != null) {
                 rawValue = atomicCtx.NUMBER().getText();
             } else {
-                throw new RuntimeException("DISPLAY: Unsupported atomic type.");
+                throw new RuntimeException("Unsupported atomic type.");
             }
 
             // 2. Apply optional DELIMITED BY
@@ -455,10 +596,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             }
 
             outputBuilder.append(processedValue).append("\n");
-
-
-
-
         }
 // 3. Handle "WITH NO ADVANCING"
         boolean noAdvancing = ctx.NO() != null && ctx.WITH() != null && ctx.ADVANCING() != null;
@@ -466,14 +603,12 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         if (noAdvancing) {
             // Remove all newlines and print once
             finalOutput = finalOutput.replaceAll("\\r?\\n", "");
-            System.out.println("DISPLAY: " + finalOutput);
+            System.out.println(finalOutput);
         } else {
-            System.out.print("DISPLAY: " + finalOutput);
+            System.out.print(finalOutput);
         }
 
         return null;
-
-
     }
 
     private String stripQuotes(String s) {
@@ -495,6 +630,24 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             pathParts.add(ids.get(i).getText().toUpperCase());
         }
         return String.join(" OF ", pathParts);
+    }
+
+    private String resolveAtomic(BabyCobolParser.AtomicContext ctx) {
+        if (ctx.STRING() != null) {
+            // Strip quotes and return
+            return ctx.STRING().getText().replace("\"", "");
+        } else if (ctx.NUMBER() != null) {
+            return ctx.NUMBER().getText();
+        } else if (ctx.qualifiedName() != null) {
+            // Look up the value in the data model
+            DataEntry entry = dataModel.resolveEntry(ctx.qualifiedName());
+            if (entry == null) {
+                throw new RuntimeException("Unknown variable: " + ctx.qualifiedName().getText());
+            }
+            return entry.getValue();
+        } else {
+            throw new RuntimeException("Unsupported atomic value: " + ctx.getText());
+        }
     }
 
     private String resolveMoveValue(String value, String picture) {

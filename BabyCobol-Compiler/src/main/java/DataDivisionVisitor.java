@@ -1,5 +1,6 @@
 import java.util.*;
 import java.util.stream.Collectors;
+import model.DataEntry;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
@@ -76,9 +77,6 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
-    public List<DataEntry> getDataEntries() {
-        return dataEntries;
-    }
 
 
     /**
@@ -104,7 +102,7 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         // Then try partial qualified names
         List<DataEntry> matches = new ArrayList<>();
         Collections.reverse(parts);
-        for (DataEntry root : getDataEntries()) {
+        for (DataEntry root : dataEntries) {
             findPartialMatches(root, parts, 0, matches, 0);
         }
 

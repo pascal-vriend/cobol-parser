@@ -1,6 +1,5 @@
 import errors.VerboseErrorListener;
 import org.antlr.v4.runtime.*;
-import org.antlr.v4.runtime.tree.*;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -10,12 +9,12 @@ import java.util.stream.Stream;
 
 public class BabyCobolRunner {
 
-    public static void runBabyCobolProgram(String fileName) {
+    public static ProcedureDivisionVisitor runBabyCobolProgram(String fileName) {
         try {
             ClassLoader classLoader = BabyCobolRunner.class.getClassLoader();
             URL resource = classLoader.getResource("call-files/" + fileName);
             if (resource == null) {
-                throw new RuntimeException("Could not find resource: call-programs/" + fileName);
+                throw new RuntimeException("Could not find resource: call-files/" + fileName);
             }
 
             Path path = Paths.get(resource.toURI());
@@ -39,10 +38,13 @@ public class BabyCobolRunner {
 
             ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
             procedureVisitor.visit(tree);
-            procedureVisitor.runMain();
+
+            return procedureVisitor;
 
         } catch (Exception e) {
             System.err.println("Failed to run called program: " + e.getMessage());
+            return null;
         }
     }
+
 }

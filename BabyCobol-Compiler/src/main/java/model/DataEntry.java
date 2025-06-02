@@ -1,3 +1,5 @@
+package model;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -10,10 +12,12 @@ public class DataEntry {
     public int level;
     public boolean isField;
     public String picture; // Representation string
-    public String like;    // Reference to another entry
+    public String like;
+    private String value;
     public int occurs = 1; // Defaults to 1 if OCCURS not present
     public List<DataEntry> children = new ArrayList<>();
     public DataEntry parent; // For hierarchy resolution
+    public DataEntry reference;
 
     /**
      * @return A full qualified name for this instance by stacking parents with OF as a delimiter
@@ -94,5 +98,38 @@ public class DataEntry {
 
     public List<DataEntry> getChildren() {
         return children;
+    }
+
+    public String getValue() {
+        if (reference != null) {
+            return reference.getValue();
+        }
+
+        if (value != null) {
+            return value;
+        }
+
+        System.err.println("value for " + this.name + " is not initialized");
+        return "";
+    }
+
+    public void setValue(String value) {
+        if (reference != null) {
+            reference.setValue(value);
+        } else {
+            this.value = value;
+        }
+    }
+
+    public void setReference(DataEntry other) {
+        this.reference = other;
+    }
+
+    public boolean isReference() {
+        return reference != null;
+    }
+
+    public DataEntry getReference() {
+        return reference;
     }
 }
