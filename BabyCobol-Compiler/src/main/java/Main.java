@@ -36,6 +36,7 @@ public class Main {
                        C.
                            DISPLAY ONE.
                            DISPLAY TWO.
+                           STOP.
                            GO TO E.
                        D.
                            DISPLAY TWO.

@@ -18,6 +18,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private String currentParagraph = null;
     private BabyCobolParser.StatementContext currentStatementContext = null;
     private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
+    private boolean shouldStop = false;
+
 
 
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
@@ -73,7 +75,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         currentParagraph = paragraphOrder.get(0); // use field, NOT local variable
         Set<String> visited = new HashSet<>();
 
-        while (currentParagraph != null) {
+        while (currentParagraph != null && !shouldStop) {
             if (!paragraphBodies.containsKey(currentParagraph)) {
                 throw new RuntimeException("Unknown paragraph: " + currentParagraph);
             }
@@ -140,6 +142,13 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 }
             }
         }
+    }
+
+    @Override
+    public Void visitStopStatement(BabyCobolParser.StopStatementContext ctx) {
+        System.out.println("STOP encountered. Terminating execution.");
+        shouldStop = true;
+        return null;
     }
 
 
