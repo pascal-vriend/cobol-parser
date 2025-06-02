@@ -19,4 +19,5 @@
            DISPLAY "After call:".
            DISPLAY "REF=" REF-VAL " CONTENT=" CONTENT-VAL "
       -    VALUE=" VALUE-VAL WITH NO ADVANCING.
+           call "simple-program.baby".
            STOP.

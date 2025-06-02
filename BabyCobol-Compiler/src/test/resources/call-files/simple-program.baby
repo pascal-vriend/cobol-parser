@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID.  SUB-PROGRAM.
+       DATA DIVISION.
+       01 REF-ARG PICTURE IS 9V9.
+       01 CONTENT-ARG PICTURE IS 9V9.
+       01 VALUE-ARG PICTURE IS 9V9.
+       PROCEDURE DIVISION.
+       A.
+           DISPLAY "Sub program starting".
+           DISPLAY "simple program without
+      -    arguments has run. ".
+           STOP.

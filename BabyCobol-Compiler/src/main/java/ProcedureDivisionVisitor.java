@@ -152,7 +152,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-
     @Override
     public Void visitGoToStatement(BabyCobolParser.GoToStatementContext ctx) {
         String target = ctx.ID().getText();
@@ -326,51 +325,54 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         List<CallSignatureEntry> actual = new ArrayList<>();
         List<ArgumentBinding> bindings = new ArrayList<>();
 
-        for (BabyCobolParser.ArgumentContext argCtx : ctx.usingClause().argument()) {
-            CallSignatureEntry.Mode sigMode;
-            ArgumentBinding.Mode bindMode;
-            String varName;
-            DataEntry entry;
+        if (ctx.usingClause() != null) {
+            for (BabyCobolParser.ArgumentContext argCtx : ctx.usingClause().argument()) {
+                CallSignatureEntry.Mode sigMode;
+                ArgumentBinding.Mode bindMode;
+                String varName;
+                DataEntry entry;
 
-            if (argCtx instanceof BabyCobolParser.ByReferenceArgContext refArg) {
-                sigMode = CallSignatureEntry.Mode.BY_REFERENCE;
-                bindMode = ArgumentBinding.Mode.BY_REFERENCE;
-                varName = refArg.qualifiedName().getText();
-                entry = dataModel.resolveEntry(refArg.qualifiedName());
-                if (entry == null) {
-                    System.err.println("CALL failed: variable " + varName + " not found in caller.");
-                    return null;
+                if (argCtx instanceof BabyCobolParser.ByReferenceArgContext refArg) {
+                    sigMode = CallSignatureEntry.Mode.BY_REFERENCE;
+                    bindMode = ArgumentBinding.Mode.BY_REFERENCE;
+                    varName = refArg.qualifiedName().getText();
+                    entry = dataModel.resolveEntry(refArg.qualifiedName());
+                    if (entry == null) {
+                        System.err.println(
+                                "CALL failed: variable " + varName + " not found in caller.");
+                        return null;
+                    }
+                } else if (argCtx instanceof BabyCobolParser.ByContentArgContext contentArg) {
+                    sigMode = CallSignatureEntry.Mode.BY_CONTENT;
+                    bindMode = ArgumentBinding.Mode.BY_CONTENT;
+                    varName = contentArg.atomic().getText();
+                    String val = resolveAtomic(contentArg.atomic());
+                    entry = new DataEntry();
+                    entry.level = -1;
+                    entry.name = "TEMP_CONTENT_ARG";
+                    entry.picture = "X(" + val.length() + ")";
+                    entry.setValue(val);
+                } else if (argCtx instanceof BabyCobolParser.ByValueArgContext valueArg) {
+                    sigMode = CallSignatureEntry.Mode.BY_VALUE;
+                    bindMode = ArgumentBinding.Mode.BY_VALUE;
+                    varName = valueArg.atomic().getText();
+                    String val = resolveAtomic(valueArg.atomic());
+                    entry = new DataEntry();
+                    entry.level = -1;
+                    entry.name = "TEMP_VALUE_ARG";
+                    entry.picture = "X(" + val.length() + ")";
+                    entry.setValue(val);
+                } else {
+                    continue;
                 }
-            } else if (argCtx instanceof BabyCobolParser.ByContentArgContext contentArg) {
-                sigMode = CallSignatureEntry.Mode.BY_CONTENT;
-                bindMode = ArgumentBinding.Mode.BY_CONTENT;
-                varName = contentArg.atomic().getText();
-                String val = resolveAtomic(contentArg.atomic());
-                entry = new DataEntry();
-                entry.level = -1;
-                entry.name = "TEMP_CONTENT_ARG";
-                entry.picture = "X(" + val.length() + ")";
-                entry.setValue(val);
-            } else if (argCtx instanceof BabyCobolParser.ByValueArgContext valueArg) {
-                sigMode = CallSignatureEntry.Mode.BY_VALUE;
-                bindMode = ArgumentBinding.Mode.BY_VALUE;
-                varName = valueArg.atomic().getText();
-                String val = resolveAtomic(valueArg.atomic());
-                entry = new DataEntry();
-                entry.level = -1;
-                entry.name = "TEMP_VALUE_ARG";
-                entry.picture = "X(" + val.length() + ")";
-                entry.setValue(val);
-            } else {
-                continue;
-            }
 
-            actual.add(new CallSignatureEntry(sigMode, varName));
-            bindings.add(new ArgumentBinding(bindMode, entry));
+                actual.add(new CallSignatureEntry(sigMode, varName));
+                bindings.add(new ArgumentBinding(bindMode, entry));
+            }
         }
 
         // Verify count
-        List<CallSignatureEntry> expected = expectedSignature;
+        List<CallSignatureEntry> expected = calleeProcedureVisitor.expectedSignature;
         if (expected.size() != actual.size()) {
             System.err.printf("CALL signature mismatch: expected %d arguments, got %d.%n",
                               expected.size(), actual.size());
