@@ -12,7 +12,8 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 
-// TODO visit NEXT SENTENCE
+
+// TODO visit COPY statement in procedure division
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
     private String currentParagraph = null;
@@ -20,7 +21,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private boolean shouldStop = false;
     private final Deque<Set<String>> activePerformScopes = new ArrayDeque<>();
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
-
     private final List<String> paragraphOrder = new ArrayList<>();
     private final Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
     private final Scanner scanner = new Scanner(System.in);
@@ -29,6 +29,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         this.dataModel = dataModel;
     }
 
+
+    /**
+     * Visit the procedure division statement, extracting the USING clause.
+     */
     @Override
     public Void visitProcedureDivision(BabyCobolParser.ProcedureDivisionContext ctx) {
         if (ctx.usingClause() != null) {
@@ -36,6 +40,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 CallSignatureEntry.Mode mode;
                 String variableName;
 
+                //TODO, check if this needs to support partial qualification
                 if (argCtx instanceof BabyCobolParser.ByReferenceArgContext) {
                     mode = CallSignatureEntry.Mode.BY_REFERENCE;
                     variableName = ((BabyCobolParser.ByReferenceArgContext) argCtx).qualifiedName().getText();
@@ -57,7 +62,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-
+    /**
+     * Run all procedure division paragraphs, starting from the first by default.
+     * Also implements GO TO logic by changing the current paragraph.
+     */
     public void runMain() {
         if (paragraphOrder.isEmpty()) {
             System.out.println("Cannot run program: No entry point defined.");
@@ -105,6 +113,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         System.out.println("end of program");
     }
 
+
+    /**
+     * Handles binding parameters to another program called, by a call statement with using clauses.
+     * @param bindings the bindings from the caller to the callee, containing the entry to be used.
+     */
     public void setParameterBindings(List<ArgumentBinding> bindings) {
         if (bindings.size() != expectedSignature.size()) {
             System.err.println("Binding mismatch: Expected " + expectedSignature.size() + " arguments, got " + bindings.size());
@@ -115,6 +128,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             CallSignatureEntry sig = expectedSignature.get(i);
             ArgumentBinding binding = bindings.get(i);
 
+            //TODO check if this must support partial qualification.
             DataEntry calleeEntry = dataModel.findEntryByFullQualifiedName(sig.variableName);
             if (calleeEntry == null) {
                 System.err.println("Missing callee parameter: " + sig.variableName);
@@ -135,6 +149,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    /**
+     * Visit the stop statements. It sets shouldStop to true if encountered. This is then handled by
+     * the runMain method.
+     */
     @Override
     public Void visitStopStatement(BabyCobolParser.StopStatementContext ctx) {
         System.out.println("STOP encountered. Terminating execution.");
@@ -143,6 +161,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    /**
+     * @param current the current paragraph that is being executed.
+     * @return the next paragraph after current.
+     */
     private String getNextParagraph(String current) {
         int idx = paragraphOrder.indexOf(current);
         if (idx == -1 || idx + 1 >= paragraphOrder.size()) {
@@ -152,11 +174,18 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    /**
+     * Visits the GO TO statement. It resolves the target if it is a variable.
+     * It then checks if the paragraph exists. If the GO TO is outside the current perform scopes,
+     * it pops the current perform scope to make sure the perform statement is exited.
+     * finally it sets the current paragraph to the target paragraph.
+     */
     @Override
     public Void visitGoToStatement(BabyCobolParser.GoToStatementContext ctx) {
         String target = ctx.ID().getText();
 
         // Resolve dynamically if it's a variable
+        // TODO check if this needs to support partially qualified names
         if (dataModel.findEntryByFullQualifiedName(target) != null) {
             String value = dataModel.findEntryByFullQualifiedName(target).getValue();
             if (value == null) {
@@ -184,7 +213,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-
+    /**
+     * Visits a paragraph. It adds a paragraph to the order and puts all sentences in a hashmap.
+     * It also adds the paragraph to an alterableJump map if it contains only once sentence which is
+     * a GO TO statement.
+     */
     @Override
     public Void visitParagraph(BabyCobolParser.ParagraphContext ctx) {
         String name = ctx.ID().getText();
@@ -207,6 +240,12 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
+
+    /**
+     * Visits the alter statements. It exacts the ID's, checks if the source paragraph exists,
+     * retrieves the value if the target id is an entry, and then changes the value of the source
+     * paragraph in the alterableJumps set to the new target ID.
+     */
     @Override
     public Void visitAlterStatement(BabyCobolParser.AlterStatementContext ctx) {
         String fromParagraph = ctx.ID(0).getText();
@@ -216,6 +255,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             throw new RuntimeException("ALTER: Unknown paragraph " + fromParagraph);
         }
 
+        // TODO check if this needs to support partially qualified names
         if (dataModel.findEntryByFullQualifiedName(toParagraph) != null) {
             // It's a variable — resolve at runtime
             String value = dataModel.findEntryByFullQualifiedName(toParagraph).getValue();
@@ -299,6 +339,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    /**
+     * returns a list of paragraphs from the starting ID to the ending ID. Used by perform through.
+     */
     private List<String> collectParagraphRange(String start, String end) {
         int startIndex = paragraphOrder.indexOf(start);
         int endIndex = paragraphOrder.indexOf(end);
@@ -310,6 +353,14 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return paragraphOrder.subList(startIndex, endIndex + 1);
     }
 
+
+
+    /**
+     * Visit the call statement. It first parses and compiles the callee program.
+     * Then it checks the USING arguments and either takes the entry by reference, or creates a new
+     * entry if the argument is by value or content. It checks if the provided entry modes match the
+     * required by the callee and then stores them in a binding.
+     */
     //TODO fix picture for binding entry
     @Override
     public Void visitCallStatement(BabyCobolParser.CallStatementContext ctx) {
@@ -398,6 +449,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    /**
+     * Visits the accept statements. for each qualified name, it resolves the entry, and checks if a
+     * value can be stored in the entry. it then waits for an input, validates it against the picture
+     * and then stores it in the entry.
+     */
     @Override
     public Void visitAcceptStatement(BabyCobolParser.AcceptStatementContext ctx) {
         for (BabyCobolParser.QualifiedNameContext nameCtx : ctx.qualifiedName()) {
@@ -443,6 +499,14 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
+    /**
+     * Visits an arithmetic statement. First checks what operation is used. Then it extracts operands
+     * and the target. It resolves the operands and executes the operation. It then assings the result
+     * to either the giving target or the TO target.
+     */
+
+    //TODO add uniformity for fields
+    //TODO implement remainder for divide
     @Override
     public Void visitArithmeticStatement(BabyCobolParser.ArithmeticStatementContext ctx) {
         String opName = ctx.ADD() != null ? "ADD"
@@ -525,6 +589,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
+    /**
+     *  resolves the value of an operand if it's an entry by checking if the entry is valid,
+     *  retrieving its value and parsing it as a double. if it is not an entry, it is straightforward
+     *  parsed as a double.
+     */
     private double resolveOperand(ParseTree operand) {
         if (operand instanceof BabyCobolParser.QualifiedNameContext qnCtx) {
             DataEntry entry = dataModel.resolveEntry(qnCtx);
@@ -547,10 +616,22 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
     }
 
+    /**
+     * checks if a picture clause is numeric.
+     */
     private boolean isNumeric(String picture) {
         return picture.matches("[S9V()]+");
     }
 
+    /**
+     * Visits the move statements. it first checks if the source is one of the keyword values. \
+     * If so, it uses a helper method to resolve the move value. Then it checks if the source is a
+     * qualified name. If so, it retrieves the entry. If both entries are not fields, it takes the
+     * children values of these entries and assigns them corresponding. If they are both fields, it
+     * is a regular move between two fields. If it is neither of these cases, it is an incorrect move
+     * statement between a field and a group. The last case is a number or string source. It is
+     * resolved using the helper method and then assigned to the target.
+     */
     @Override
     public Void visitMoveStatement(BabyCobolParser.MoveStatementContext ctx) {
         BabyCobolParser.MoveValueContext sourceCtx = ctx.moveValue();
@@ -599,18 +680,16 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                             DataEntry sourceChild = sourceChildren.get(targetChild.getName().toUpperCase());
                             if (sourceChild != null) {
                                 String sourceVal = sourceChild.getValue();
-                                String resolvedVal = resolveMoveValue(sourceVal, targetChild.getPicture());
-                                assignToTarget(targetChild, resolvedVal);
-                                System.out.printf("MOVE CORRESPONDING: Set %s = '%s'%n", targetChild.getQualifiedName(), resolvedVal);
+                                assignToTarget(targetChild, sourceVal);
+                                System.out.printf("MOVE CORRESPONDING: Set %s = '%s'%n", targetChild.getQualifiedName(), sourceVal);
                             }
                         }
 
                     } else if (sourceEntry.hasPicture() && targetEntry.hasPicture()) {
                         // Regular MOVE between two field items
                         String val = sourceEntry.getValue();
-                        String resolvedVal = resolveMoveValue(val, targetEntry.getPicture());
-                        assignToTarget(targetEntry, resolvedVal);
-                        System.out.printf("MOVE: Set %s = '%s'%n", targetEntry.getQualifiedName(), resolvedVal);
+                        assignToTarget(targetEntry, val);
+                        System.out.printf("MOVE: Set %s = '%s'%n", targetEntry.getQualifiedName(), val);
 
                     } else {
                         System.out.printf("Skipping MOVE: Incompatible structure between %s (%s) and %s (%s)%n",
@@ -619,8 +698,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     }
 
                 } catch (RuntimeException e) {
-                    String targetPath = getQualifiedPath(targetCtx);
-                    System.out.println("Skipping MOVE to " + targetPath + ": " + e.getMessage());
+                    System.out.println("Skipping MOVE to " + getQualifiedPath(targetCtx) + ": " + e.getMessage());
                 }
             }
             return null;
@@ -630,21 +708,23 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         if (sourceCtx.atomic().STRING() != null || sourceCtx.atomic().NUMBER() != null) {
             String rawVal = sourceCtx.atomic().STRING() != null ? sourceCtx.atomic().getText().replace("\"", "") : sourceCtx.atomic().getText();
             for (var targetCtx : targets) {
-                String targetPath = getQualifiedPath(targetCtx);
                 try {
                     DataEntry targetEntry = dataModel.resolveEntry(targetCtx);
-                    String resolvedVal = resolveMoveValue(rawVal, targetEntry.getPicture()); // Apply picture rules
-                    assignToTarget(targetEntry, resolvedVal);
+                    assignToTarget(targetEntry, rawVal);
                 } catch (RuntimeException e) {
-                    System.out.println("Skipping assignment to " + targetPath + ": " + e.getMessage());
+                    System.out.println("Skipping assignment to " + getQualifiedPath(targetCtx) + ": " + e.getMessage());
                 }
             }
             return null;
         }
-
         throw new RuntimeException("Unsupported MOVE source: " + sourceCtx.getText());
     }
 
+
+    /**
+     * Assigns a value to a target entry by first validating it with the picture clause and then
+     * setting the entries value.
+     */
     private void assignToTarget(DataEntry targetEntry, String value) {
         if (targetEntry.getPicture() == null) {
             throw new RuntimeException("No valid PICTURE.");
@@ -654,7 +734,25 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+
+
+    /**
+     * Visits the display statements. It first retrieves the list of atomic values in the DISPLAY
+     * statement. For each atomic value, it determines whether it is a qualified variable, string
+     * literal, or numeric literal. If it is a qualified name, it fetches the value from the data
+     * model. For string or number constants, it extracts the literal content directly.
+     *
+     * After retrieving each raw value, it checks if there is a DELIMITED BY clause.
+     * If so, it processes the value according to the delimiter: trimming spaces, truncating to the
+     * PICTURE size, or cutting off at a specified string. It builds a line-separated output string
+     * from the processed values.
+     *
+     * Finally, if it includes "WITH NO ADVANCING", it removes the line breaks
+     * from the output and prints it on a single line. Otherwise, it prints each value followed by
+     * a newline.
+     */
     //TODO allow quotes inside quotes.
+    //TODO fix delimited by size.
     @Override
     public Void visitDisplayStatement(BabyCobolParser.DisplayStatementContext ctx) {
 
@@ -697,8 +795,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                         break;
                     case BabyCobolParser.SIZE:
                         if (atomicCtx.qualifiedName() != null) {
-                            String path = getQualifiedPath(atomicCtx.qualifiedName());
-                            DataEntry entry = dataModel.findEntryByFullQualifiedName(path);
+                            DataEntry entry = dataModel.resolveEntry(atomicCtx.qualifiedName());
                             int size = entry.getPictureLength();
                             processedValue = padOrTrim(rawValue, size);
                         }
@@ -727,10 +824,17 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
+    /**
+     * Strips quotes of a string.
+     */
     private String stripQuotes(String s) {
         return s.length() >= 2 ? s.substring(1, s.length() - 1) : s;
     }
 
+
+    /**
+     * Pads or Trims a string according to a given size.
+     */
     private String padOrTrim(String s, int size) {
         if (s.length() > size) {
             return s.substring(0, size);
@@ -739,6 +843,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
     }
 
+    /**
+     * returns the full qualified path of an entry.
+     */
     public static String getQualifiedPath(BabyCobolParser.QualifiedNameContext ctx) {
         List<TerminalNode> ids = ctx.ID();
         List<String> pathParts = new ArrayList<>();
@@ -748,6 +855,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return String.join(" OF ", pathParts);
     }
 
+
+    /**
+     * resolves the value of an atomic context and returns it as a string.
+     */
     private String resolveAtomic(BabyCobolParser.AtomicContext ctx) {
         if (ctx.STRING() != null) {
             // Strip quotes and return
@@ -766,6 +877,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
     }
 
+    /**
+     * if a move is followed by "SPACES", "HIGH-VALUES" or "LOW-VALUES", the value will be resolved
+     * according to the rules for picture clauses.
+     */
     private String resolveMoveValue(String value, String picture) {
         String expandedPic = PictureValidator.expandPicture(picture);
 
