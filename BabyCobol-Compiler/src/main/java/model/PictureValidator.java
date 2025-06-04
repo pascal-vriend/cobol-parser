@@ -15,38 +15,53 @@ public class PictureValidator {
     private static String buildRegexFromPicture(String picture) {
         StringBuilder regex = new StringBuilder();
         picture = expandPicture(picture);
-        boolean hasV = picture.contains("V");
 
-        for (int i = 0; i < picture.length(); i++) {
+        boolean hasV = picture.contains("V");
+        int i = 0;
+        while (i < picture.length()) {
             char ch = picture.charAt(i);
+            int count = 1;
+
+            // Count consecutive same chars
+            while (i + count < picture.length() && picture.charAt(i + count) == ch) {
+                count++;
+            }
+
+            String charClass;
             switch (ch) {
                 case '9':
-                    regex.append("[0-9]");
+                    charClass = "[0-9]";
                     break;
                 case 'A':
-                    regex.append("[A-Za-z ]");
+                    charClass = "[A-Za-z ]";
                     break;
                 case 'X':
-                    regex.append(".");
+                    charClass = ".";
                     break;
                 case 'Z':
-                    regex.append("[ 0-9]"); //TODO: 0 disappearing into space
+                    charClass = "[ 0-9]";
                     break;
                 case 'S':
-                    regex.append("[ +\\-]"); //TODO : space as plus
+                    charClass = "[ +\\-]";
                     break;
                 case 'V':
-                    regex.append("@"); // placeholder, will replace later
-                    break;
+                    regex.append("@");
+                    i += count;
+                    continue;
                 default:
                     throw new RuntimeException("Unsupported PICTURE character: " + ch);
             }
+
+            // Accept 1 up to max length
+            regex.append(charClass).append("{1,").append(count).append("}");
+            i += count;
         }
+
         if (hasV) {
-            // Replace the '@' placeholder with an actual decimal separator regex
             int placeholderIndex = regex.indexOf("@");
             regex.replace(placeholderIndex, placeholderIndex + 1, "[.,]");
         }
+
         return regex.toString();
     }
 

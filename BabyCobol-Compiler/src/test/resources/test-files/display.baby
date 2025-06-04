@@ -1,0 +1,42 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DisplayTest.
+
+       DATA DIVISION.
+       01 CUSTOMER-NAME    PICTURE IS X(20).
+       01 PRODUCT-NAME     PICTURE IS X(20).
+       01 PRODUCT-CODE     PICTURE IS X(5).
+       01 ITEM-PRICE       PICTURE IS 9(7)V99.
+       01 GREETING         PICTURE IS X(20).
+
+       PROCEDURE DIVISION.
+       MAIN.
+           MOVE "Alice Wonderland" TO CUSTOMER-NAME.
+           MOVE "GadgetX" TO PRODUCT-NAME.
+           MOVE "G1234" TO PRODUCT-CODE.
+           MOVE "1234.99" TO ITEM-PRICE.
+           MOVE "Hello, world!" TO GREETING.
+
+           DISPLAY "==== Literal Display ====".
+           DISPLAY "Hello COBOL!".
+           DISPLAY 42.
+
+           DISPLAY "==== Variable Display ====".
+           DISPLAY CUSTOMER-NAME.
+           DISPLAY PRODUCT-CODE.
+
+           DISPLAY "==== DELIMITED BY SPACE ====".
+           DISPLAY GREETING DELIMITED BY SPACE.
+
+           DISPLAY "==== DELIMITED BY SIZE ====".
+           DISPLAY CUSTOMER-NAME DELIMITED BY SIZE.
+           DISPLAY PRODUCT-NAME DELIMITED BY SIZE.
+
+           DISPLAY "==== DELIMITED BY STRING ====".
+           DISPLAY GREETING DELIMITED BY ",".
+           DISPLAY CUSTOMER-NAME DELIMITED BY " ".
+
+           DISPLAY "==== MIXED ====".
+           DISPLAY "Start: " PRODUCT-NAME DELIMITED BY SIZE " Done!"
+      -    WITH NO ADVANCING.
+
+           STOP.
