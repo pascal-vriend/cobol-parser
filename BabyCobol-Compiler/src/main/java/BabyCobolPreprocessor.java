@@ -1,3 +1,4 @@
+import errors.ParseError;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayList;
@@ -41,8 +42,14 @@ public class BabyCobolPreprocessor {
         for (String line : input.split("\n")) {
             if (line.length() >= 7) {
                 BabyCobolLine cl = new BabyCobolLine(line);
-                if (cl.contMarker != '*') { // skip comment lines
+                if (cl.contMarker == '*') { // skip comment lines
+                    continue;
+                }
+                else if (cl.contMarker == ' ' | cl.contMarker == '-'){
                     cobolLines.add(cl);
+                }
+                else {
+                    throw new ParseError("unrecognized line status indicator: " + cl.rawLine);
                 }
             }
         }
@@ -88,6 +95,8 @@ public class BabyCobolPreprocessor {
         return result.toString();
     }
 
+
+    //TODO copy padding from previous line at line contiuation.
     private static void processFullLine(String fullLine, StringBuilder result, List<String> sensitiveClauses) {
         fullLine = fullLine.trim();
         if (fullLine.toUpperCase().startsWith("COPY ")) {
