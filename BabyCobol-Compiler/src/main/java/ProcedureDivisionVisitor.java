@@ -507,6 +507,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     //TODO add uniformity for fields
     //TODO implement remainder for divide
+    //TODO overflow/ picture validator for signed numbers
     @Override
     public Void visitArithmeticStatement(BabyCobolParser.ArithmeticStatementContext ctx) {
         String opName = ctx.ADD() != null ? "ADD"
@@ -752,77 +753,72 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
      * a newline.
      */
     //TODO allow quotes inside quotes.
-    //TODO fix delimited by size.
     @Override
     public Void visitDisplayStatement(BabyCobolParser.DisplayStatementContext ctx) {
-
-        List<BabyCobolParser.AtomicContext> atomicList = ctx.atomic();
-
-
+        List<ParseTree> children = ctx.children;
         StringBuilder outputBuilder = new StringBuilder();
 
+        for (int i = 0; i < children.size(); i++) {
+            ParseTree child = children.get(i);
 
+            if (child instanceof BabyCobolParser.AtomicContext atomicCtx) {
+                String rawValue;
 
-        for (int i = 0; i < atomicList.size(); i++) {
-            BabyCobolParser.AtomicContext atomicCtx = atomicList.get(i);
-            String rawValue;
-
-            // 1. Get raw value
-            if (atomicCtx.qualifiedName() != null) {
-                DataEntry entry = dataModel.resolveEntry(atomicCtx.qualifiedName());
-                if (entry == null || !entry.hasPicture()) {
-                    throw new RuntimeException("Variable not declared or has no PICTURE: " +  getQualifiedPath(atomicCtx.qualifiedName()));
+                if (atomicCtx.qualifiedName() != null) {
+                    DataEntry entry = dataModel.resolveEntry(atomicCtx.qualifiedName());
+                    if (entry == null || !entry.hasPicture()) {
+                        throw new RuntimeException("Variable not declared or has no PICTURE: " + getQualifiedPath(atomicCtx.qualifiedName()));
+                    }
+                    rawValue = entry.getValue();
+                } else if (atomicCtx.STRING() != null) {
+                    rawValue = stripQuotes(atomicCtx.STRING().getText());
+                } else if (atomicCtx.NUMBER() != null) {
+                    rawValue = atomicCtx.NUMBER().getText();
+                } else {
+                    throw new RuntimeException("Unsupported atomic type.");
                 }
-                rawValue = entry.getValue();
-            } else if (atomicCtx.STRING() != null) {
-                rawValue = stripQuotes(atomicCtx.STRING().getText());
-            } else if (atomicCtx.NUMBER() != null) {
-                rawValue = atomicCtx.NUMBER().getText();
-            } else {
-                throw new RuntimeException("Unsupported atomic type.");
-            }
 
-            // 2. Apply optional DELIMITED BY
-            String processedValue = rawValue;
+                // Look ahead: is the next child a delimitedClause?
+                String processedValue = rawValue;
+                if (i + 1 < children.size() && children.get(i + 1) instanceof BabyCobolParser.DelimitedClauseContext delimitedCtx) {
+                    i++; // consume the delimiter clause now
+                    Token delimToken = (Token) delimitedCtx.getChild(2).getPayload();
 
-            if (i < ctx.delimitedClause().size()) {
-                BabyCobolParser.DelimitedClauseContext delimitedCtx = ctx.delimitedClause(i);
-                Token delimToken = (Token) delimitedCtx.getChild(2).getPayload(); // 3rd token: SIZE / SPACE / STRING
-
-                switch (delimToken.getType()) {
-                    case BabyCobolParser.SPACE:
-                        processedValue = rawValue.trim();
-                        break;
-                    case BabyCobolParser.SIZE:
-                        if (atomicCtx.qualifiedName() != null) {
-                            DataEntry entry = dataModel.resolveEntry(atomicCtx.qualifiedName());
-                            int size = entry.getPictureLength();
-                            processedValue = padOrTrim(rawValue, size);
+                    switch (delimToken.getType()) {
+                        case BabyCobolParser.SPACE -> processedValue = rawValue.trim();
+                        case BabyCobolParser.SIZE -> {
+                            if (atomicCtx.qualifiedName() != null) {
+                                DataEntry entry = dataModel.resolveEntry(atomicCtx.qualifiedName());
+                                int size = entry.getPictureLength();
+                                processedValue = padOrTrim(rawValue, size);
+                            } else if (atomicCtx.STRING() != null || atomicCtx.NUMBER() != null) {
+                                int inferredSize = rawValue.length(); // fallback for literals
+                                processedValue = padOrTrim(rawValue, inferredSize);
+                            }
                         }
-                        break;
-                    case BabyCobolParser.STRING:
-                        String delimStr = stripQuotes(delimToken.getText());
-                        int idx = rawValue.indexOf(delimStr);
-                        processedValue = idx >= 0 ? rawValue.substring(0, idx) : rawValue;
-                        break;
+                        case BabyCobolParser.STRING -> {
+                            String delimStr = stripQuotes(delimToken.getText());
+                            int idx = rawValue.indexOf(delimStr);
+                            processedValue = idx >= 0 ? rawValue.substring(0, idx) : rawValue;
+                        }
+                    }
                 }
-            }
 
-            outputBuilder.append(processedValue).append("\n");
+                outputBuilder.append(processedValue);
+            }
         }
-// 3. Handle "WITH NO ADVANCING"
+
         boolean noAdvancing = ctx.NO() != null && ctx.WITH() != null && ctx.ADVANCING() != null;
         String finalOutput = outputBuilder.toString();
         if (noAdvancing) {
-            // Remove all newlines and print once
-            finalOutput = finalOutput.replaceAll("\\r?\\n", "");
-            System.out.println(finalOutput);
+            System.out.print(finalOutput); // no newline
         } else {
-            System.out.print(finalOutput);
+            System.out.println(finalOutput); // normal newline
         }
 
         return null;
     }
+
 
     /**
      * Strips quotes of a string.
@@ -836,6 +832,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
      * Pads or Trims a string according to a given size.
      */
     private String padOrTrim(String s, int size) {
+        System.out.println("padding: " + s);
         if (s.length() > size) {
             return s.substring(0, size);
         } else {
