@@ -38,5 +38,6 @@
            DISPLAY "==== MIXED ====".
            DISPLAY "Start: " PRODUCT-NAME DELIMITED BY SIZE " Done!"
       -    WITH NO ADVANCING.
+           DISPLAY "".
 
            STOP.
