@@ -80,6 +80,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    //TODO add automatic execution of paragraphs in order
     public void execute(String startParagraph) {
         // When starting without perform, treat as range of 1 paragraph
         List<String> singleParagraphRange = List.of(startParagraph);
