@@ -11,13 +11,13 @@
            MOVE "3.0" TO VALUE-VAL.
            DISPLAY "Before call:".
            DISPLAY "REF=" REF-VAL " CONTENT=" CONTENT-VAL "
-      -     VALUE=" VALUE-VAL WITH NO ADVANCING.
+      -     VALUE=" VALUE-VAL.
            CALL "sub-program.baby"
       -        USING BY REFERENCE REF-VAL
       -              BY CONTENT CONTENT-VAL
       -              BY VALUE VALUE-VAL.
            DISPLAY "After call:".
            DISPLAY "REF=" REF-VAL " CONTENT=" CONTENT-VAL "
-      -    VALUE=" VALUE-VAL WITH NO ADVANCING.
+      -    VALUE=" VALUE-VAL.
            call "simple-program.baby".
            STOP.

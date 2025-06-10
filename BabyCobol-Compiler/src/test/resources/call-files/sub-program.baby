@@ -14,6 +14,5 @@
            ADD 5 TO VALUE-ARG.
            DISPLAY "Inside sub:".
            DISPLAY "REF=" REF-ARG "
-      -    CONTENT=" CONTENT-ARG " VALUE=" VALUE-ARG
-      -    WITH NO ADVANCING.
+      -    CONTENT=" CONTENT-ARG " VALUE=" VALUE-ARG.
            STOP.

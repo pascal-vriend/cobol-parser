@@ -1,4 +1,4 @@
-package call;
+package runtime;
 
 public class CallSignatureEntry {
     public enum Mode { BY_REFERENCE, BY_VALUE, BY_CONTENT }

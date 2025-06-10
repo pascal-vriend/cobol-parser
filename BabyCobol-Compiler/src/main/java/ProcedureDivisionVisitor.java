@@ -1,6 +1,5 @@
-import call.ArgumentBinding;
-import call.CallSignatureEntry;
-import java.nio.file.Path;
+import runtime.ArgumentBinding;
+import runtime.CallSignatureEntry;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -10,7 +9,7 @@ import model.PictureValidator;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
-
+import runtime.ExecutionFrame;
 
 
 // TODO visit COPY statement in procedure division
@@ -20,6 +19,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
     private boolean shouldStop = false;
     private final Deque<Set<String>> activePerformScopes = new ArrayDeque<>();
+    private final Deque<ExecutionFrame> callStack = new ArrayDeque<>();
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
     private final List<String> paragraphOrder = new ArrayList<>();
     private final Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
@@ -43,7 +43,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 //TODO, check if this needs to support partial qualification
                 if (argCtx instanceof BabyCobolParser.ByReferenceArgContext) {
                     mode = CallSignatureEntry.Mode.BY_REFERENCE;
-                    variableName = ((BabyCobolParser.ByReferenceArgContext) argCtx).qualifiedName().getText();
+                    DataEntry entry = dataModel.resolveEntry(
+                            ((BabyCobolParser.ByReferenceArgContext) argCtx).qualifiedName());
+                    variableName = entry.getName();
                 } else if (argCtx instanceof BabyCobolParser.ByContentArgContext) {
                     mode = CallSignatureEntry.Mode.BY_CONTENT;
                     variableName = ((BabyCobolParser.ByContentArgContext) argCtx).atomic().getText();
@@ -64,7 +66,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     /**
      * Run all procedure division paragraphs, starting from the first by default.
-     * Also implements GO TO logic by changing the current paragraph.
      */
     public void runMain() {
         if (paragraphOrder.isEmpty()) {
@@ -73,45 +74,127 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
 
         System.out.println("output of program:");
-        currentParagraph = paragraphOrder.get(0); // Start at the first paragraph by default
+        String entryPoint = paragraphOrder.get(0);
+        execute(entryPoint);
+        System.out.println("end of program");
+    }
 
-        while (currentParagraph != null && !shouldStop) {
-            if (!paragraphBodies.containsKey(currentParagraph)) {
-                throw new RuntimeException("Unknown paragraph: " + currentParagraph);
+
+    public void execute(String startParagraph) {
+        // When starting without perform, treat as range of 1 paragraph
+        List<String> singleParagraphRange = List.of(startParagraph);
+        callStack.push(new ExecutionFrame(startParagraph, 0, false, new LinkedHashSet<>(singleParagraphRange), 1, 0, 0));
+
+        while (!callStack.isEmpty()) {
+            ExecutionFrame frame = callStack.pop();
+            String current = frame.paragraph;
+            int index = frame.statementIndex;
+
+            List<BabyCobolParser.StatementContext> statements = paragraphBodies.get(current);
+            if (statements == null) {
+                throw new RuntimeException("Unknown paragraph: " + current);
             }
 
-            List<BabyCobolParser.StatementContext> statements;
+            boolean finishedParagraph = true;
 
-            // If altered, simulate "GO TO altered_target"
-            if (alterableJumps.containsKey(currentParagraph)) {
-                currentParagraph = alterableJumps.get(currentParagraph).get();
-                continue; // jump to altered paragraph
-            } else {
-                statements = paragraphBodies.get(currentParagraph);
-            }
+            while (index < statements.size()) {
+                BabyCobolParser.StatementContext stmt = statements.get(index);
 
-            String nextParagraph = getNextParagraph(currentParagraph);
-            String jumpTo = null;
-
-            for (BabyCobolParser.StatementContext stmt : statements) {
-                currentParagraph = null;
-                visit(stmt);
-                if (shouldStop) break;
-
-                if (currentParagraph != null) {
-                    jumpTo = currentParagraph;
-                    break; // handle GO TO jump
+                if (stmt.performStatement() != null) {
+                    // Save current frame to resume after perform
+                    callStack.push(new ExecutionFrame(current, index + 1, frame.returnAfter, frame.range, frame.performCount, frame.performIndex, frame.rangeIndex));
+                    handlePerform(stmt.performStatement(), frame);
+                    finishedParagraph = false;
+                    break;
+                } else if (stmt.goToStatement() != null) {
+                    String target = resolveJump(current, stmt.goToStatement());
+                    if (frame.range != null && !frame.range.contains(target)) {
+                        callStack.clear();
+                    }
+                    callStack.push(new ExecutionFrame(target, 0, false, null));
+                    finishedParagraph = false;
+                    break;
+                } else if (stmt.stopStatement() != null) {
+                    System.out.println("STOP encountered. Terminating execution.");
+                    return;
+                } else {
+                    visit(stmt);
+                    index++;
                 }
             }
 
-            if (jumpTo != null) {
-                currentParagraph = jumpTo;
-            } else {
-                currentParagraph = nextParagraph;
+            if (finishedParagraph && frame.returnAfter) {
+                // Move to next paragraph in range
+                List<String> rangeList = new ArrayList<>(frame.range);
+
+                if (frame.rangeIndex + 1 < rangeList.size()) {
+                    // Next paragraph in range, same iteration
+                    String nextParagraph = rangeList.get(frame.rangeIndex + 1);
+                    callStack.push(new ExecutionFrame(nextParagraph, 0, true, frame.range, frame.performCount, frame.performIndex, frame.rangeIndex + 1));
+                }
+                else {
+                    // Completed all paragraphs in range for current iteration
+                    if (frame.performIndex + 1 < frame.performCount) {
+                        // Repeat whole range for next iteration
+                        String firstParagraph = rangeList.get(0);
+                        callStack.push(new ExecutionFrame(firstParagraph, 0, true, frame.range, frame.performCount, frame.performIndex + 1, 0));
+                    }
+                }
             }
         }
-        System.out.println("end of program");
     }
+
+
+    public String resolveJump(String fromParagraph, BabyCobolParser.GoToStatementContext stmt ) {
+        // If this is an alterable paragraph, resolve the redirected target
+        if (alterableJumps.containsKey(fromParagraph)) {
+            return alterableJumps.get(fromParagraph).get(); // Dynamic target
+        }
+
+
+        String target = stmt.ID().getText();
+
+        // Dynamic GO TO via variable field (optional)
+        if (dataModel.findEntryByFullQualifiedName(target) != null) {
+            String resolved = dataModel.findEntryByFullQualifiedName(target).getValue();
+            if (resolved == null) {
+                throw new RuntimeException("GO TO: Field '" + target + "' has no value.");
+            }
+
+            if (!paragraphBodies.containsKey(resolved)) {
+                throw new RuntimeException("GO TO: Field value '" + resolved + "' is not a known paragraph.");
+            }
+
+            return resolved;
+        }
+
+        if (!paragraphBodies.containsKey(target)) {
+            throw new RuntimeException("GO TO: Unknown paragraph '" + target + "'");
+        }
+
+        return target;
+    }
+
+
+    private void handlePerform(BabyCobolParser.PerformStatementContext ctx, ExecutionFrame callerFrame) {
+        String from = ctx.ID(0).getText();
+        String to = ctx.ID().size() == 2 ? ctx.ID(1).getText() : from;
+
+        List<String> range = getParagraphRange(from, to);
+        Set<String> rangeSet = new LinkedHashSet<>(range);
+
+        int times = 1; // default once
+
+        if (ctx.NUMBER() != null) {
+            times = Integer.parseInt(ctx.NUMBER().getText());
+        }
+
+        // Push only the *first* perform iteration frame now
+        // rangeIndex starts at 0 (the first paragraph in the range)
+        callStack.push(new ExecutionFrame(from, 0, true, rangeSet, times, 0, 0));
+    }
+
+
 
 
     /**
@@ -149,17 +232,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-    /**
-     * Visit the stop statements. It sets shouldStop to true if encountered. This is then handled by
-     * the runMain method.
-     */
-    @Override
-    public Void visitStopStatement(BabyCobolParser.StopStatementContext ctx) {
-        System.out.println("STOP encountered. Terminating execution.");
-        shouldStop = true;
-        return null;
-    }
-
 
     /**
      * @param current the current paragraph that is being executed.
@@ -171,45 +243,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             return null;
         }
         return paragraphOrder.get(idx + 1);
-    }
-
-
-    /**
-     * Visits the GO TO statement. It resolves the target if it is a variable.
-     * It then checks if the paragraph exists. If the GO TO is outside the current perform scopes,
-     * it pops the current perform scope to make sure the perform statement is exited.
-     * finally it sets the current paragraph to the target paragraph.
-     */
-    @Override
-    public Void visitGoToStatement(BabyCobolParser.GoToStatementContext ctx) {
-        String target = ctx.ID().getText();
-
-        // Resolve dynamically if it's a variable
-        // TODO check if this needs to support partially qualified names
-        if (dataModel.findEntryByFullQualifiedName(target) != null) {
-            String value = dataModel.findEntryByFullQualifiedName(target).getValue();
-            if (value == null) {
-                throw new RuntimeException("GO TO: Field '" + target + "' has no value.");
-            }
-
-            if (!paragraphBodies.containsKey(value)) {
-                throw new RuntimeException("GO TO: Field value '" + value + "' is not a known paragraph.");
-            }
-
-            target = value;
-        }
-
-        if (!paragraphBodies.containsKey(target)) {
-            throw new RuntimeException("GO TO: Unknown paragraph '" + target + "'");
-        }
-
-        // Exit all PERFORM scopes that do not contain the new target
-        while (!activePerformScopes.isEmpty() && !activePerformScopes.peek().contains(target)) {
-            activePerformScopes.pop();
-        }
-
-        this.currentParagraph = target;
-        return null;
     }
 
 
@@ -284,65 +317,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
 
     /**
-     * Visits a perform statement.
-     * handles both single paragraph PERFORM and PERFORM ID THROUGH ID.
-     * It also supports repetition using the TIMES clause.
-     */
-    @Override
-    public Void visitPerformStatement(BabyCobolParser.PerformStatementContext ctx) {
-        String startName = ctx.ID(0).getText();
-        String endName = ctx.ID().size() == 2 ? ctx.ID(1).getText() : startName;
-
-        int times = 1;
-        if (ctx.NUMBER() != null) {
-            times = Integer.parseInt(ctx.NUMBER().getText());
-        }
-
-        List<String> toExecute = collectParagraphRange(startName, endName);
-        Set<String> scope = new HashSet<>(toExecute);
-        activePerformScopes.push(scope); // track current perform scope
-
-        try {
-            for (int i = 0; i < times && !shouldStop; i++) {
-                for (String name : toExecute) {
-                    if (shouldStop || !activePerformScopes.peek().contains(name)) {
-                        break; // exit early if jumped out of this perform block
-                    }
-
-                    List<BabyCobolParser.StatementContext> statements;
-
-                    // ALTER redirection
-                    if (alterableJumps.containsKey(name)) {
-                        String alteredTarget = alterableJumps.get(name).get();
-                        statements = paragraphBodies.get(alteredTarget);
-                    } else {
-                        statements = paragraphBodies.get(name);
-                    }
-
-                    if (statements == null) {
-                        throw new RuntimeException("Unknown paragraph: " + name);
-                    }
-
-                    for (BabyCobolParser.StatementContext stmt : statements) {
-                        if (shouldStop || !activePerformScopes.peek().contains(name)) {
-                            break; // exit early if STOP or external jump
-                        }
-                        visit(stmt);
-                    }
-                }
-            }
-        } finally {
-            activePerformScopes.pop(); // clean up even if jump occurred
-        }
-
-        return null;
-    }
-
-
-    /**
      * returns a list of paragraphs from the starting ID to the ending ID. Used by perform through.
      */
-    private List<String> collectParagraphRange(String start, String end) {
+    private List<String> getParagraphRange(String start, String end) {
         int startIndex = paragraphOrder.indexOf(start);
         int endIndex = paragraphOrder.indexOf(end);
 

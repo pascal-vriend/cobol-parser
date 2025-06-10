@@ -5,9 +5,7 @@
        MAIN.
            ALTER Jump TO PROCEED TO Target1.
            PERFORM Jump.
-           ALTER Jump TO PROCEED TO Target2.
-           PERFORM Jump.
-           STOP.
+
        Jump.
            GO TO Dummy.
 
@@ -16,6 +14,14 @@
 
        Target1.
            DISPLAY "Target1 reached.".
+           ALTER Jump2 TO PROCEED TO Target2.
+           PERFORM Jump2.
+
+       jump2.
+           GO TO Dummy2.
+
+       Dummy2.
+           DISPLAY "Should not be printed.".
 
        Target2.
            DISPLAY "Target2 reached.".

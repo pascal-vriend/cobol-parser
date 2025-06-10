@@ -12,6 +12,8 @@ public class PictureValidator {
         }
     }
 
+    //TODO fix signed numbers, together with arithmetic statements.
+    //TODO fix padding with spaces
     private static String buildRegexFromPicture(String picture) {
         StringBuilder regex = new StringBuilder();
         picture = expandPicture(picture);

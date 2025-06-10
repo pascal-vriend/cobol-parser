@@ -1,0 +1,12 @@
+      * nested PERFORM example
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID.  nested-PERFORM.
+       PROCEDURE DIVISION.
+       A.
+           PERFORM B.
+           DISPLAY "finished".
+           STOP.
+       B.
+           PERFORM C 3 TIMES.
+       C.
+           DISPLAY "performing nested statement.".
