@@ -250,7 +250,7 @@ delimitedClause
 
 arithmeticStatement
     : ADD (qualifiedName|NUMBER)+ TO (qualifiedName|NUMBER) (GIVING qualifiedName)*
-    | DIVIDE (qualifiedName|NUMBER) INTO ((qualifiedName)+ | ((qualifiedName|NUMBER) GIVING (qualifiedName+ | (qualifiedName REMAINDER ID))))
+    | DIVIDE (qualifiedName|NUMBER) INTO (qualifiedName|NUMBER)+ (GIVING qualifiedName+ (REMAINDER qualifiedName)?)?
     | MULTIPLY (qualifiedName|NUMBER) BY (qualifiedName | NUMBER)+ (GIVING qualifiedName)?
     | SUBTRACT (qualifiedName|NUMBER)+ FROM (qualifiedName|NUMBER)+ (GIVING qualifiedName)*
     ;

@@ -274,6 +274,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     @Override
     public Void visitParagraph(BabyCobolParser.ParagraphContext ctx) {
         String name = ctx.ID().getText();
+        if (paragraphOrder.contains(name)) {
+            System.err.println("duplicate paragraph name: " + name);
+            System.err.println("using only the first occurrence of " + name);
+            return null;
+        }
         paragraphOrder.add(name);
         List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
 
@@ -505,6 +510,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     //TODO add uniformity for fields
     //TODO implement remainder for divide
     //TODO overflow/ picture validator for signed numbers
+    //TODO match result with picture, so multiplying an int by int should not give a double.
     @Override
     public Void visitArithmeticStatement(BabyCobolParser.ArithmeticStatementContext ctx) {
         String opName = ctx.ADD() != null ? "ADD"
@@ -566,7 +572,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
             for (BabyCobolParser.QualifiedNameContext qnCtx : targets) {
                 DataEntry entry = dataModel.resolveEntry(qnCtx);
-                if (entry == null || !entry.hasPicture() || !isNumeric(entry.getPicture())) {
+                if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
                     throw new RuntimeException(opName + ": Invalid target in GIVING clause: " + getQualifiedPath(qnCtx));
                 }
                 assignToTarget(entry, String.valueOf(result));
@@ -575,7 +581,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             ParseTree toTarget = operands.get(toIndex);
             if (toTarget instanceof BabyCobolParser.QualifiedNameContext qnCtx) {
                 DataEntry entry = dataModel.resolveEntry(qnCtx);
-                if (entry == null || !entry.hasPicture() || !isNumeric(entry.getPicture())) {
+                if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
                     throw new RuntimeException(opName + ": Invalid target variable: " + getQualifiedPath(qnCtx));
                 }
                 assignToTarget(entry, String.valueOf(result));
@@ -601,7 +607,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             if (!entry.hasPicture()) {
                 throw new RuntimeException("Operand: Variable must have a PICTURE: " + entry.getQualifiedName());
             }
-            if (!isNumeric(entry.getPicture())) {
+            if (!PictureValidator.isNumericPicture(entry.getPicture())) {
                 throw new RuntimeException("Operand: Variable is not numeric: " + entry.getQualifiedName());
             }
             String val = entry.getValue();
@@ -614,12 +620,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
     }
 
-    /**
-     * checks if a picture clause is numeric.
-     */
-    private boolean isNumeric(String picture) {
-        return picture.matches("[S9V()]+");
-    }
+
 
     /**
      * Visits the move statements. it first checks if the source is one of the keyword values. \

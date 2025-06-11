@@ -13,7 +13,6 @@ public class PictureValidator {
     }
 
     //TODO fix signed numbers, together with arithmetic statements.
-    //TODO fix padding with spaces
     private static String buildRegexFromPicture(String picture) {
         StringBuilder regex = new StringBuilder();
         picture = expandPicture(picture);
@@ -81,4 +80,10 @@ public class PictureValidator {
         matcher.appendTail(sb);
         return sb.toString();
     }
+
+    public static boolean isNumericPicture(String picture) {
+        String expanded = expandPicture(picture);
+        return expanded.matches("[9VZS]+"); // Only numeric-related characters are allowed.
+    }
+
 }
