@@ -1,0 +1,21 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DynamicJump.
+
+       DATA DIVISION.
+       01 NEXT-STEP PICTURE IS X(10).
+
+       PROCEDURE DIVISION.
+       START.
+           MOVE "STEP2" TO NEXT-STEP.
+           GO TO NEXT-STEP.
+       STEP1.
+           DISPLAY "STEP 1".
+           MOVE "STEP3" TO NEXT-STEP.
+           GO TO NEXT-STEP.
+       STEP2.
+           DISPLAY "STEP 2".
+           MOVE "STEP1" TO NEXT-STEP.
+           GO TO NEXT-STEP.
+       STEP3.
+           DISPLAY "STEP 3".
+           STOP.

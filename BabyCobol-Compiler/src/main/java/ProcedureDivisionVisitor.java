@@ -72,7 +72,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             System.out.println("Cannot run program: No entry point defined.");
             return;
         }
-
         System.out.println("output of program:");
         String entryPoint = paragraphOrder.get(0);
         execute(entryPoint);
@@ -187,11 +186,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
 
 
-        String target = stmt.ID().getText();
+        String target = stmt.qualifiedName().getText();
 
         // Dynamic GO TO via variable field
-        if (dataModel.findEntryByFullQualifiedName(target) != null) {
-            String resolved = dataModel.findEntryByFullQualifiedName(target).getValue();
+        if (dataModel.resolveEntry(stmt.qualifiedName()) != null) {
+            String resolved = dataModel.resolveEntry(stmt.qualifiedName()).getValue();
             if (resolved == null) {
                 throw new RuntimeException("GO TO: Field '" + target + "' has no value.");
             }
@@ -287,7 +286,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         if (ctx.sentence().size() == 1 && statements.size() == 1) {
             BabyCobolParser.StatementContext stmt = statements.get(0);
             if (stmt.goToStatement() != null) {
-                String originalTarget = stmt.goToStatement().ID().getText();
+                String originalTarget = stmt.goToStatement().qualifiedName().getText();
                 alterableJumps.put(name, new AtomicReference<>(originalTarget));
             }
         }

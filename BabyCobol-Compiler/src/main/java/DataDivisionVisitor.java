@@ -107,7 +107,7 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
 
         if (matches.isEmpty()) {
-            throw new RuntimeException("Entry not found: " + ProcedureDivisionVisitor.getQualifiedPath(qualifiedNameCtx));
+            return null;
         }
 
         if (matches.size() == 1) {

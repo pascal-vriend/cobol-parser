@@ -156,7 +156,7 @@ alterStatement
 
 //TODO change to qualified name
 goToStatement
-    : GO TO ID
+    : GO TO qualifiedName
     ;
 
 nextSentenceStatement
