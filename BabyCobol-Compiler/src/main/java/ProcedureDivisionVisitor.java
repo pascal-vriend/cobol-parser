@@ -79,13 +79,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         System.out.println("end of program");
     }
 
-
-    //TODO add automatic execution of paragraphs in order
     public void execute(String startParagraph) {
         // When starting without perform, treat as range of 1 paragraph
         List<String> singleParagraphRange = List.of(startParagraph);
-        callStack.push(new ExecutionFrame(startParagraph, 0, false, new LinkedHashSet<>(singleParagraphRange), 1, 0, 0));
-
+        callStack.push(new ExecutionFrame(startParagraph, 0, false,
+                                          new LinkedHashSet<>(singleParagraphRange), 1, 0, 0, true));
         while (!callStack.isEmpty()) {
             ExecutionFrame frame = callStack.pop();
             String current = frame.paragraph;
@@ -103,19 +101,39 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                 if (stmt.performStatement() != null) {
                     // Save current frame to resume after perform
-                    callStack.push(new ExecutionFrame(current, index + 1, frame.returnAfter, frame.range, frame.performCount, frame.performIndex, frame.rangeIndex));
-                    handlePerform(stmt.performStatement(), frame);
+                    callStack.push(new ExecutionFrame(current, index + 1, frame.returnAfter,
+                                                      frame.range, frame.performCount, frame.performIndex, frame.rangeIndex, true));
+                    handlePerform(stmt.performStatement(), frame); // adds the paragraph to be performed to the call stack.
                     finishedParagraph = false;
                     break;
-                } else if (stmt.goToStatement() != null) {
+                } if (stmt.goToStatement() != null) {
                     String target = resolveJump(current, stmt.goToStatement());
                     if (frame.range != null && !frame.range.contains(target)) {
+                        // GO TO outside of current perform scope
                         callStack.clear();
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, true));
+                        finishedParagraph = false;
+                    } else if (frame.range != null) {
+                        // GO TO inside of perform range
+                        callStack.push(new ExecutionFrame(
+                                target,
+                                0,
+                                true,
+                                frame.range,
+                                frame.performCount,
+                                frame.performIndex,
+                                new ArrayList<>(frame.range).indexOf(target),
+                                false
+                        ));
+                        finishedParagraph = false;
+                    } else {
+                        // normal go to
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false));
+                        finishedParagraph = false;
                     }
-                    callStack.push(new ExecutionFrame(target, 0, false, null));
-                    finishedParagraph = false;
                     break;
-                } else if (stmt.stopStatement() != null) {
+                }
+                else if (stmt.stopStatement() != null) {
                     System.out.println("STOP encountered. Terminating execution.");
                     return;
                 } else {
@@ -131,19 +149,35 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 if (frame.rangeIndex + 1 < rangeList.size()) {
                     // Next paragraph in range, same iteration
                     String nextParagraph = rangeList.get(frame.rangeIndex + 1);
-                    callStack.push(new ExecutionFrame(nextParagraph, 0, true, frame.range, frame.performCount, frame.performIndex, frame.rangeIndex + 1));
-                }
-                else {
+                    callStack.push(new ExecutionFrame(nextParagraph, 0, true,
+                                                      frame.range, frame.performCount, frame.performIndex, frame.rangeIndex + 1, false));
+                } else {
                     // Completed all paragraphs in range for current iteration
                     if (frame.performIndex + 1 < frame.performCount) {
                         // Repeat whole range for next iteration
                         String firstParagraph = rangeList.get(0);
-                        callStack.push(new ExecutionFrame(firstParagraph, 0, true, frame.range, frame.performCount, frame.performIndex + 1, 0));
+                        callStack.push(new ExecutionFrame(firstParagraph, 0, true,
+                                                          frame.range, frame.performCount, frame.performIndex + 1, 0, false));
                     }
+                }
+            }
+
+            if (finishedParagraph && !frame.returnAfter && frame.allowFallthrough) {
+                // After finishing current paragraph and not inside a perform,
+                // find next paragraph in global order and push it
+                List<String> allParagraphs = new ArrayList<>(paragraphBodies.keySet());
+                int currentIndex = allParagraphs.indexOf(current);
+
+                if (currentIndex >= 0 && currentIndex + 1 < allParagraphs.size()) {
+                    String nextParagraph = allParagraphs.get(currentIndex + 1);
+                    // Push next paragraph with initial state
+                    callStack.push(new ExecutionFrame(nextParagraph, 0, false,
+                                                      new LinkedHashSet<>(List.of(nextParagraph)), 1, 0, 0, true));
                 }
             }
         }
     }
+
 
 
     public String resolveJump(String fromParagraph, BabyCobolParser.GoToStatementContext stmt ) {
@@ -155,7 +189,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
         String target = stmt.ID().getText();
 
-        // Dynamic GO TO via variable field (optional)
+        // Dynamic GO TO via variable field
         if (dataModel.findEntryByFullQualifiedName(target) != null) {
             String resolved = dataModel.findEntryByFullQualifiedName(target).getValue();
             if (resolved == null) {
@@ -165,7 +199,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             if (!paragraphBodies.containsKey(resolved)) {
                 throw new RuntimeException("GO TO: Field value '" + resolved + "' is not a known paragraph.");
             }
-
             return resolved;
         }
 
@@ -191,9 +224,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
 
         // Push only the *first* perform iteration frame now
-        // rangeIndex starts at 0 (the first paragraph in the range)
-        callStack.push(new ExecutionFrame(from, 0, true, rangeSet, times, 0, 0));
+        callStack.push(new ExecutionFrame(from, 0, true, rangeSet, times, 0, 0, false));
     }
+
 
 
 
@@ -232,19 +265,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
     }
 
-
-
-    /**
-     * @param current the current paragraph that is being executed.
-     * @return the next paragraph after current.
-     */
-    private String getNextParagraph(String current) {
-        int idx = paragraphOrder.indexOf(current);
-        if (idx == -1 || idx + 1 >= paragraphOrder.size()) {
-            return null;
-        }
-        return paragraphOrder.get(idx + 1);
-    }
 
 
     /**

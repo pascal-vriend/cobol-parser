@@ -25,3 +25,4 @@
 
        Target2.
            DISPLAY "Target2 reached.".
+           STOP.

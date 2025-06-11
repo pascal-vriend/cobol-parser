@@ -12,6 +12,7 @@
        B.
            DISPLAY "performed B " PERFORM-COUNT " times"
       -    WITH NO ADVANCING.
+           DISPLAY "".
            ADD 1 TO PERFORM-COUNT.
        EXTRA.
            DISPLAY "This should not be displayed.".

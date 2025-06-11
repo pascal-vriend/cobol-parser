@@ -1,0 +1,12 @@
+      * normal paragraph execution example
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID.  paragraph-execution.
+       PROCEDURE DIVISION.
+       A.
+           DISPLAY "executed paragraph A.".
+       B.
+           DISPLAY "executed paragraph B.".
+           PERFORM A.
+       C.
+           DISPLAY "executed paragraph C.".
+       D.

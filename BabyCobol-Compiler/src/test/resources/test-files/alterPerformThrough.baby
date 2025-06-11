@@ -11,10 +11,10 @@
            DISPLAY "Start reached.".
        Middle.
            GO TO DisplayMiddle.
+       DisplayMiddle.
+           DISPLAY "Middle reached.".
+       Skip.
+           DISPLAY "Skip reached instead of Middle.".
        Final.
            DISPLAY "End reached.".
            STOP.
-       Skip.
-           DISPLAY "Skip reached instead of Middle.".
-       DisplayMiddle.
-           DISPLAY "Middle reached.".

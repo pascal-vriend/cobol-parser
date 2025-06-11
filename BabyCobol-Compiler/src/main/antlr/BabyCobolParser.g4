@@ -154,6 +154,7 @@ alterStatement
     : ALTER ID TO PROCEED TO ID
     ;
 
+//TODO change to qualified name
 goToStatement
     : GO TO ID
     ;
