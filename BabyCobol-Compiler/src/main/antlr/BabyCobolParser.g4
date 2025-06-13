@@ -169,8 +169,7 @@ stopStatement
 
 //--------------- if/else parsing---------------
 ifStatement
-    : IF booleanExpr THEN? statement+ (ELSE statement+)? END PERIOD?
-    | IF booleanExpr THEN? statement PERIOD
+    : IF booleanExpr THEN thenStatements+=statement+ (ELSE elseStatements+=statement+)? END?
     ;
 
 
