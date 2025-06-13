@@ -16,6 +16,7 @@ import runtime.ExecutionFrame;
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
     private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
+    private boolean jumpOccured;
     private final Deque<ExecutionFrame> callStack = new ArrayDeque<>();
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
     private final List<String> paragraphOrder = new ArrayList<>();
@@ -37,7 +38,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 CallSignatureEntry.Mode mode;
                 String variableName;
 
-                //TODO, check if this needs to support partial qualification
                 if (argCtx instanceof BabyCobolParser.ByReferenceArgContext) {
                     mode = CallSignatureEntry.Mode.BY_REFERENCE;
                     DataEntry entry = dataModel.resolveEntry(
@@ -103,6 +103,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     finishedParagraph = false;
                     break;
                 } if (stmt.goToStatement() != null) {
+                    jumpOccured = true;
                     String target = resolveJump(current, stmt.goToStatement());
                     if (frame.range != null && !frame.range.contains(target)) {
                         // GO TO outside of current perform scope
@@ -160,12 +161,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
             if (finishedParagraph && !frame.returnAfter && frame.allowFallthrough) {
                 // After finishing current paragraph and not inside a perform,
-                // find next paragraph in global order and push it
-                List<String> allParagraphs = new ArrayList<>(paragraphBodies.keySet());
-                int currentIndex = allParagraphs.indexOf(current);
+                // find next paragraph and push it
+                int currentIndex = paragraphOrder.indexOf(current);
 
-                if (currentIndex >= 0 && currentIndex + 1 < allParagraphs.size()) {
-                    String nextParagraph = allParagraphs.get(currentIndex + 1);
+                if (currentIndex >= 0 && currentIndex + 1 < paragraphOrder.size()) {
+                    String nextParagraph = paragraphOrder.get(currentIndex + 1);
                     // Push next paragraph with initial state
                     callStack.push(new ExecutionFrame(nextParagraph, 0, false,
                                                       new LinkedHashSet<>(List.of(nextParagraph)), 1, 0, 0, true));
@@ -280,7 +280,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
 
         for (BabyCobolParser.SentenceContext sentence : ctx.sentence()) {
-            statements.add(sentence.statement());
+            statements.addAll(sentence.statement());
         }
         paragraphBodies.put(name, statements);
 
@@ -310,7 +310,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             throw new RuntimeException("ALTER: Unknown paragraph " + fromParagraph);
         }
 
-        // TODO check if this needs to support partially qualified names
         if (dataModel.resolveEntry(ctx.qualifiedName()) != null) {
             // It's a variable — resolve at runtime
             String value = dataModel.resolveEntry(ctx.qualifiedName()).getValue();
@@ -396,7 +395,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     sigMode = CallSignatureEntry.Mode.BY_CONTENT;
                     bindMode = ArgumentBinding.Mode.BY_CONTENT;
                     varName = contentArg.atomic().getText();
-                    String val = resolveAtomic(contentArg.atomic());
+                    String val = resolveAtomicToString(contentArg.atomic());
                     entry = new DataEntry();
                     entry.level = -1;
                     entry.name = "TEMP_CONTENT_ARG";
@@ -406,7 +405,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     sigMode = CallSignatureEntry.Mode.BY_VALUE;
                     bindMode = ArgumentBinding.Mode.BY_VALUE;
                     varName = valueArg.atomic().getText();
-                    String val = resolveAtomic(valueArg.atomic());
+                    String val = resolveAtomicToString(valueArg.atomic());
                     entry = new DataEntry();
                     entry.level = -1;
                     entry.name = "TEMP_VALUE_ARG";
@@ -730,6 +729,110 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    //TODO refactor everything, should use the callstack.
+    @Override
+    public Void visitLoopStatement(BabyCobolParser.LoopStatementContext ctx) {
+        String variableName = null;
+        DataEntry variableEntry = null;
+
+        int current = 1;
+        int to = Integer.MAX_VALUE;
+        int by = 1;
+
+        List<BabyCobolParser.StatementContext> loopBody = new ArrayList<>();
+        List<BabyCobolParser.BooleanExprContext> whileConditions = new ArrayList<>();
+        List<BabyCobolParser.BooleanExprContext> untilConditions = new ArrayList<>();
+
+        // First pass: collect all loop metadata and body
+        for (var elem : ctx.loopElement()) {
+            if (elem.varying() != null) {
+                var v = elem.varying();
+
+                if (v.varName != null) {
+                    variableName = v.varName.getText();
+                    variableEntry = dataModel.resolveEntry(v.varName);
+                    if (variableEntry == null)
+                        throw new RuntimeException("Unknown loop variable: " + variableName);
+                    if (!PictureValidator.isNumericPicture(variableEntry.getPicture()))
+                        throw new RuntimeException("VARYING variable must be numeric: " + variableName);
+                }
+
+                for (var clause : v.varyingClause()) {
+                    if (clause.fromClause != null) {
+                        current = resolveAtomicToInt(clause.fromClause.value);
+                    }
+                    if (clause.toClause != null) {
+                        to = resolveAtomicToInt(clause.toClause.value);
+                    }
+                    if (clause.byClause != null) {
+                        by = resolveAtomicToInt(clause.byClause.value);
+                    }
+                }
+            } else if (elem.whileClause() != null) {
+                whileConditions.add(elem.whileClause().cond);
+            } else if (elem.untilClause() != null) {
+                untilConditions.add(elem.untilClause().cond);
+            } else if (elem.statement() != null) {
+                loopBody.add(elem.statement());
+            }
+        }
+
+        // If no VARYING clause was present but a variable name was expected
+        if (variableEntry == null && variableName != null) {
+            throw new RuntimeException("Loop variable " + variableName + " not declared");
+        }
+
+        // Apply default TO value if missing (use HIGH-VALUES semantics)
+        if (to == Integer.MAX_VALUE && variableEntry != null) {
+            String highVal = resolveMoveValue("HIGH-VALUES", variableEntry.getPicture());
+            try {
+                to = Integer.parseInt(highVal);
+            } catch (NumberFormatException e) {
+                throw new RuntimeException("Cannot determine numeric HIGH-VALUES for " + variableName +
+                                                   " with PICTURE " + variableEntry.getPicture());
+            }
+        }
+
+        // Loop execution
+        loop:
+        while (true) {
+            if (variableEntry != null) {
+                variableEntry.setValue(String.valueOf(current));
+            }
+
+            // Evaluate WHILE conditions
+            for (var cond : whileConditions) {
+                if (!evaluateBooleanExpr(cond)) {
+                    break loop;
+                }
+            }
+
+            // Evaluate UNTIL conditions
+            for (var cond : untilConditions) {
+                if (evaluateBooleanExpr(cond)) {
+                    break loop;
+                }
+            }
+
+            // Execute body
+            for (var stmt : loopBody) {
+                visit(stmt);
+            }
+
+            // Advance loop counter
+            current += by;
+            if (variableEntry != null) {
+                variableEntry.setValue(String.valueOf(current));
+            }
+
+            // Implicit bounds check for TO
+            if (by > 0 && current > to) break;
+            if (by < 0 && current < to) break;
+        }
+
+        return null;
+    }
+
 
 
     /**
@@ -851,7 +954,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     /**
      * resolves the value of an atomic context and returns it as a string.
      */
-    private String resolveAtomic(BabyCobolParser.AtomicContext ctx) {
+    private String resolveAtomicToString(BabyCobolParser.AtomicContext ctx) {
         if (ctx.STRING() != null) {
             // Strip quotes and return
             return ctx.STRING().getText().replace("\"", "");
@@ -868,6 +971,26 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             throw new RuntimeException("Unsupported atomic value: " + ctx.getText());
         }
     }
+
+    private int resolveAtomicToInt(BabyCobolParser.AtomicContext ctx) {
+        if (ctx.NUMBER() != null) {
+            return Integer.parseInt(ctx.NUMBER().getText());
+        } else if (ctx.qualifiedName() != null) {
+            String varName = ctx.qualifiedName().getText();
+            DataEntry entry = dataModel.resolveEntry(ctx.qualifiedName());
+            if (entry == null) {
+                throw new RuntimeException("Unknown variable: " + varName);
+            }
+            try {
+                return Integer.parseInt(entry.getValue());
+            } catch (NumberFormatException e) {
+                throw new RuntimeException("Non-numeric value in variable: " + varName);
+            }
+        } else {
+            throw new RuntimeException("Invalid atomic expression: " + ctx.getText());
+        }
+    }
+
 
     /**
      * if a move is followed by "SPACES", "HIGH-VALUES" or "LOW-VALUES", the value will be resolved
@@ -897,4 +1020,135 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 return value;
         }
     }
+
+
+    //----------- boolean logic ---------------------
+
+    @Override
+    public Void visitIfStatement(BabyCobolParser.IfStatementContext ctx) {
+        boolean condition = evaluateBooleanExpr(ctx.booleanExpr());
+
+        if (condition) {
+            for (BabyCobolParser.StatementContext stmt : ctx.thenStatements) {
+                visit(stmt);
+            }
+        } else if (ctx.ELSE() != null) {
+            for (BabyCobolParser.StatementContext stmt : ctx.elseStatements) {
+                visit(stmt);
+            }
+        }
+        return null;
+    }
+
+
+
+    private boolean evaluateBooleanExpr(BabyCobolParser.BooleanExprContext ctx) {
+        if (ctx instanceof BabyCobolParser.AndExprContext andCtx) {
+            return evaluateBooleanExpr(andCtx.booleanExpr()) && evaluateBooleanTerm(andCtx.booleanTerm());
+        }
+        if (ctx instanceof BabyCobolParser.OrExprContext orCtx) {
+            return evaluateBooleanExpr(orCtx.booleanExpr()) || evaluateBooleanTerm(orCtx.booleanTerm());
+        }
+        if (ctx instanceof BabyCobolParser.ToTermContext termCtx) {
+            return evaluateBooleanTerm(termCtx.booleanTerm());
+        }
+        throw new RuntimeException("Unsupported boolean expression: " + ctx.getText());
+    }
+
+    private boolean evaluateBooleanTerm(BabyCobolParser.BooleanTermContext ctx) {
+        if (ctx instanceof BabyCobolParser.NotExprContext notCtx) {
+            return !evaluateBooleanFactor(notCtx.booleanFactor());
+        }
+        if (ctx instanceof BabyCobolParser.ToFactorContext factorCtx) {
+            return evaluateBooleanFactor(factorCtx.booleanFactor());
+        }
+        throw new RuntimeException("Unsupported boolean term: " + ctx.getText());
+    }
+
+    private boolean evaluateBooleanFactor(BabyCobolParser.BooleanFactorContext ctx) {
+        if (ctx instanceof BabyCobolParser.LiteralConditionContext lit) {
+            return Boolean.parseBoolean(lit.BOOLEAN_LITERAL().getText().toLowerCase());
+        }
+        if (ctx instanceof BabyCobolParser.ConditionNameContext cond) {
+            String varName = cond.qualifiedName().getText();
+            DataEntry entry = dataModel.resolveEntry(cond.qualifiedName());
+            if (entry == null) {
+                throw new RuntimeException("Unknown condition variable: " + varName);
+            }
+            return Boolean.parseBoolean(entry.getValue());
+        }
+        if (ctx instanceof BabyCobolParser.RelationalConditionContext rel) {
+            return evaluateRelation(rel.relation());
+        }
+        if (ctx instanceof BabyCobolParser.ParenthesizedConditionContext paren) {
+            return evaluateBooleanExpr(paren.booleanExpr());
+        }
+        throw new RuntimeException("Unsupported boolean factor: " + ctx.getText());
+    }
+
+    private boolean evaluateRelation(BabyCobolParser.RelationContext ctx) {
+        if (ctx.boolRelOp() != null) {
+            String left = resolveAtomicToString(ctx.atomic(0));
+            String right = ctx.BOOLEAN_LITERAL().getText();
+
+            return switch (ctx.boolRelOp().getText().toUpperCase()) {
+                case "=" -> left.equalsIgnoreCase(right);
+                case "<>" -> !left.equalsIgnoreCase(right);
+                default -> throw new RuntimeException("Unsupported boolRelOp: " + ctx.boolRelOp().getText());
+            };
+        }
+
+        if (ctx.relOp() != null) {
+
+            // Try to resolve left side to a variable
+            DataEntry leftEntry = dataModel.resolveEntry(ctx.atomic(0).qualifiedName());
+            if (leftEntry != null) {
+                String picture = leftEntry.getPicture();
+                boolean isNumeric = PictureValidator.isNumericPicture(picture);
+
+                if (isNumeric) {
+                    int left = resolveAtomicToInt(ctx.atomic(0));
+                    int right = resolveAtomicToInt(ctx.atomic(1));
+                    return switch (ctx.relOp().getText()) {
+                        case "=" -> left == right;
+                        case "<>" -> left != right;
+                        case "<" -> left < right;
+                        case ">" -> left > right;
+                        case "<=" -> left <= right;
+                        case ">=" -> left >= right;
+                        default -> throw new RuntimeException("Unsupported relOp: " + ctx.relOp().getText());
+                    };
+                } else {
+                    // String comparison
+                    String leftVal = resolveAtomicToString(ctx.atomic(0));
+                    String rightVal = resolveAtomicToString(ctx.atomic(1));
+                    return switch (ctx.relOp().getText()) {
+                        case "=" -> leftVal.equals(rightVal);
+                        case "<>" -> !leftVal.equals(rightVal);
+                        case "<" -> leftVal.compareTo(rightVal) < 0;
+                        case ">" -> leftVal.compareTo(rightVal) > 0;
+                        case "<=" -> leftVal.compareTo(rightVal) <= 0;
+                        case ">=" -> leftVal.compareTo(rightVal) >= 0;
+                        default -> throw new RuntimeException("Unsupported relOp: " + ctx.relOp().getText());
+                    };
+                }
+            }
+
+            // If no variable on left, fall back to numeric comparison
+            int left = resolveAtomicToInt(ctx.atomic(0));
+            int right = resolveAtomicToInt(ctx.atomic(1));
+            return switch (ctx.relOp().getText()) {
+                case "=" -> left == right;
+                case "<>" -> left != right;
+                case "<" -> left < right;
+                case ">" -> left > right;
+                case "<=" -> left <= right;
+                case ">=" -> left >= right;
+                default -> throw new RuntimeException("Unsupported relOp: " + ctx.relOp().getText());
+            };
+        }
+
+        throw new RuntimeException("Invalid relation expression: " + ctx.getText());
+    }
+
 }
