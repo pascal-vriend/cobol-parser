@@ -151,10 +151,9 @@ moveValue
     ;
 
 alterStatement
-    : ALTER ID TO PROCEED TO ID
+    : ALTER ID TO PROCEED TO qualifiedName
     ;
 
-//TODO change to qualified name
 goToStatement
     : GO TO qualifiedName
     ;

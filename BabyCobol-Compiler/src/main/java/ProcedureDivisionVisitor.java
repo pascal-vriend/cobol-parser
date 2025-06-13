@@ -15,10 +15,7 @@ import runtime.ExecutionFrame;
 // TODO visit COPY statement in procedure division
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
-    private String currentParagraph = null;
     private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
-    private boolean shouldStop = false;
-    private final Deque<Set<String>> activePerformScopes = new ArrayDeque<>();
     private final Deque<ExecutionFrame> callStack = new ArrayDeque<>();
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
     private final List<String> paragraphOrder = new ArrayList<>();
@@ -306,17 +303,17 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
      */
     @Override
     public Void visitAlterStatement(BabyCobolParser.AlterStatementContext ctx) {
-        String fromParagraph = ctx.ID(0).getText();
-        String toParagraph = ctx.ID(1).getText();
+        String fromParagraph = ctx.ID().getText();
+        String toParagraph = ctx.qualifiedName().getText();
 
         if (!paragraphBodies.containsKey(fromParagraph)) {
             throw new RuntimeException("ALTER: Unknown paragraph " + fromParagraph);
         }
 
         // TODO check if this needs to support partially qualified names
-        if (dataModel.findEntryByFullQualifiedName(toParagraph) != null) {
+        if (dataModel.resolveEntry(ctx.qualifiedName()) != null) {
             // It's a variable — resolve at runtime
-            String value = dataModel.findEntryByFullQualifiedName(toParagraph).getValue();
+            String value = dataModel.resolveEntry(ctx.qualifiedName()).getValue();
             if (value == null) {
                 throw new RuntimeException("GO TO: Field '" + value + "' has no value.");
             }
