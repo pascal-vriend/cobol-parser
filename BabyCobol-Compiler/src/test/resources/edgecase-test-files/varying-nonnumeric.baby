@@ -1,0 +1,13 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. varying-nonnumeric-test.
+
+       DATA DIVISION.
+       01 TEXTFIELD PICTURE IS X(4).
+       PROCEDURE DIVISION.
+       MAIN.
+           LOOP
+               VARYING TEXTFIELD FROM 1 TO 5
+               DISPLAY TEXTFIELD
+           END
+
+           STOP.

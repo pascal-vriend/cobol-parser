@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. UninitializedGotoTest.
+
+       DATA DIVISION.
+       01 TARGET PICTURE IS X(10).
+
+       PROCEDURE DIVISION.
+       MAIN.
+           GO TO TARGET.
+       FINAL.
+           DISPLAY "Program ended.".
+           STOP.

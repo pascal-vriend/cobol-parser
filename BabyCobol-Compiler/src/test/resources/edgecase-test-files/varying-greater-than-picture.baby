@@ -1,0 +1,14 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. varying-nonnumeric-test.
+
+       DATA DIVISION.
+       01 I PICTURE IS 9.
+       PROCEDURE DIVISION.
+       MAIN.
+           MOVE 0 TO I.
+           LOOP
+               VARYING I FROM 1 BY 1
+               DISPLAY I
+               UNTIL I = 20
+           END.
+           STOP.

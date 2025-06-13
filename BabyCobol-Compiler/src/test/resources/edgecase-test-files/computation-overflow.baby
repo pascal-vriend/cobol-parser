@@ -1,0 +1,14 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OverflowTest.
+
+       DATA DIVISION.
+       01 BIG-NUM PICTURE IS 9(3).
+       01 RESULT PICTURE IS 9(5).
+
+       PROCEDURE DIVISION.
+       TEST.
+           MOVE 999 TO BIG-NUM.
+           MULTIPLY 100 BY BIG-NUM.
+           DISPLAY "Result: " RESULT.
+           DIVIDE RESULT INTO 0.
+           STOP.

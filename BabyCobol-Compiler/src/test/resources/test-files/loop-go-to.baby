@@ -1,0 +1,48 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. complex-test.
+
+       DATA DIVISION.
+       01 COUNTER PICTURE IS 9(2).
+       01 INDEX PICTURE IS 9(2).
+       01 FLAG PICTURE IS X(1).
+
+       PROCEDURE DIVISION.
+
+       MAIN.
+           MOVE 0 TO COUNTER.
+           MOVE 1 TO INDEX.
+           MOVE "N" TO FLAG.
+
+           PERFORM OUTER-PARAGRAPH THROUGH END-OUTER.
+           STOP.
+
+       OUTER-PARAGRAPH.
+           LOOP
+               VARYING INDEX FROM 1 BY 1 TO 3
+               DISPLAY "Outer loop index: " INDEX
+               PERFORM INNER-PARAGRAPH
+               IF INDEX = 2
+                   THEN GO TO SKIP-INNER
+               END
+           END.
+
+       INNER-PARAGRAPH.
+           LOOP
+               VARYING COUNTER FROM 1 BY 2 TO 5
+               DISPLAY "  Inner loop counter: " COUNTER
+               IF COUNTER = 3
+                   THEN MOVE "Y" TO FLAG
+               END
+               IF FLAG = "Y"
+                   THEN GO TO EXIT-INNER
+               END
+           END.
+
+       SKIP-INNER.
+           DISPLAY "Skipped inner perform when index = 2".
+
+       EXIT-INNER.
+           DISPLAY "Exit inner loop with FLAG=" FLAG.
+
+       END-OUTER.
+           DISPLAY "Finished outer perform".

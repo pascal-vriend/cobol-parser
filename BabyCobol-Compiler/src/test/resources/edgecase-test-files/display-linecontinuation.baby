@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. UninitializedDisplayTest.
+       PROCEDURE DIVISION.
+       DISPLAYTEST.
+           DISPLAY "This is a long message containing
+      -             - multiple lines
+      -             - and dashes are a sort of line continuation,
+      -             - but it is part of the string itself.".
+           STOP.

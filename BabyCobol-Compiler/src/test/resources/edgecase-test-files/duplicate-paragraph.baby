@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DuplicateParagraphTest.
+
+       PROCEDURE DIVISION.
+       START.
+           GO TO SHARED.
+       SHARED.
+           DISPLAY "This is SHARED (first instance).".
+           GO TO FINAL.
+       SHARED.
+           DISPLAY "This is SHARED (second instance).".
+           STOP.
+       FINAL.
+           DISPLAY "Final Step Reached.".
+           STOP.

@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AlterInvalidTest.
+
+       PROCEDURE DIVISION.
+       START.
+           ALTER MISSING-PARAGRAPH TO PROCEED TO TEST.
+           PERFORM MISSING-PARAGRAPH.
+       TEST.
+           DISPLAY "Executed Test".
+           STOP.

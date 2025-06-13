@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. UninitializedDisplayTest.
+
+       DATA DIVISION.
+       01 MESSAGE PICTURE IS X(20).
+
+       PROCEDURE DIVISION.
+       DISPLAYTEST.
+           DISPLAY "Message: " MESSAGE.
+           STOP.
