@@ -17,32 +17,34 @@ public class Main {
                        PROGRAM-ID. PictureDemo.
                 
                        DATA DIVISION.
-                       01 TARGET PICTURE IS X(1).
-                       01 TARGETTWO PICTURE IS X(1).
-                       01 ONE PICTURE IS 9.
-                       01 TWO PICTURE IS 9.
-                       01 THREE PICTURE IS 9.
+                       01 X.
+                          05 A PICTURE IS 9(3).
+                          05 B PICTURE IS 9(3).
+                          05 C PICTURE IS 9(3).
+                
+                       01 Y.
+                          05 A PICTURE IS 9(3).
+                          05 C PICTURE IS 9(3).
+                          05 D PICTURE IS 9(3).
+                       01 Z PICTURE IS 9v9.
+                
                 
                        PROCEDURE DIVISION.
                        A.
-                           ACCEPT TARGET.
-                           ACCEPT TARGETTWO.
-                           ACCEPT ONE.
-                           ACCEPT TWO.
-                           ACCEPT THREE.
-                           ALTER B TO PROCEED TO C.
+                           ACCEPT A OF X.
+                           ACCEPT B OF X.
+                           ACCEPT C OF X.
+                           ACCEPT A OF Y.
+                           ACCEPT C OF Y.
+                           ACCEPT D OF Y.
+                           ACCEPT Z.
                        B.
-                           GO TO TARGET.
-                       C.
-                           DISPLAY ONE.
-                           DISPLAY TWO.
-                           STOP.
-                           GO TO E.
-                       D.
-                           DISPLAY TWO.
-                           DISPLAY ONE.
-                       E.
-                           DISPLAY THREE.
+                           SUBTRACT X FROM Y.
+                           DISPLAY A OF Y.
+                           DISPLAY C OF Y.
+                           DISPLAY D OF Y.
+                           SUBTRACT 1 2 FROM Z.
+                           DISPLAY Z.
                            STOP.
                 """;
 
