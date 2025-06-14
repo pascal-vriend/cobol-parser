@@ -86,4 +86,37 @@ public class PictureValidator {
         return expanded.matches("[9VZS]+"); // Only numeric-related characters are allowed.
     }
 
+
+
+    public static int[] extractIntegerAndFractionalWidth(String picture) {
+        // Remove all whitespace for robustness
+        picture = picture.replaceAll("\\s+", "");
+
+        // Expand patterns like 9(3) → 999
+        Pattern compression = Pattern.compile("9\\((\\d+)\\)");
+        Matcher matcher = compression.matcher(picture);
+        StringBuffer expanded = new StringBuffer();
+        while (matcher.find()) {
+            int count = Integer.parseInt(matcher.group(1));
+            matcher.appendReplacement(expanded, "9".repeat(count));
+        }
+        matcher.appendTail(expanded);
+
+        // Now expanded contains only 9s and Vs, like 999V99
+        String expandedPicture = expanded.toString();
+
+        // Validate expanded form
+        if (!expandedPicture.matches("[9V]+")) {
+            throw new IllegalArgumentException("Invalid numeric picture format: " + picture);
+        }
+
+        // Extract integer and fractional parts
+        String[] parts = expandedPicture.split("V", -1);
+        int integerPart = parts[0].replaceAll("[^9]", "").length();
+        int fractionalPart = (parts.length > 1) ? parts[1].replaceAll("[^9]", "").length() : 0;
+
+        return new int[]{integerPart, fractionalPart};
+    }
+
+
 }

@@ -26,7 +26,7 @@ public class Main {
                           05 A PICTURE IS 9(3).
                           05 C PICTURE IS 9(3).
                           05 D PICTURE IS 9(3).
-                       01 Z PICTURE IS 9v9.
+                       01 Z PICTURE IS 9V9.
                 
                 
                        PROCEDURE DIVISION.

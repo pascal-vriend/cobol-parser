@@ -3,6 +3,8 @@ import runtime.ArgumentBinding;
 import runtime.CallSignatureEntry;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import model.DataEntry;
@@ -507,7 +509,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     //TODO use MOVE for giving for composite fields
     //TODO implement remainder for divide
     //TODO overflow/ picture validator for signed numbers
-    //TODO match result with picture, so multiplying an int by int should not give a double.
+
     @Override
     public Void visitArithmeticStatement(BabyCobolParser.ArithmeticStatementContext ctx) {
         String opName = ctx.ADD() != null ? "ADD"
@@ -586,7 +588,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             for (Map.Entry<String, Double> entry : resultMap.entrySet()) {
                 DataEntry child = targetEntry.getChildByName(entry.getKey());
                 if (child != null) {
-                    child.setValue(String.valueOf(entry.getValue()));
+                    child.setValue(formatValueToPicture(entry.getValue(), child.getPicture()));
                 }
             }
 
@@ -615,7 +617,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
                         throw new RuntimeException(opName + ": Invalid target in GIVING clause: " + getQualifiedPath(qnCtx));
                     }
-                    assignToTarget(entry, String.valueOf(result));
+                    assignToTarget(entry, formatValueToPicture(result, entry.getPicture()));
+
                 }
             } else {
                 ParseTree toTarget = operands.get(toIndex);
@@ -624,7 +627,9 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
                         throw new RuntimeException(opName + ": Invalid target variable: " + getQualifiedPath(qnCtx));
                     }
-                    assignToTarget(entry, String.valueOf(result));
+
+                    assignToTarget(entry, formatValueToPicture(result, entry.getPicture()));
+
                 } else {
                     throw new RuntimeException(opName + ": Cannot assign result to a literal.");
                 }
@@ -639,6 +644,39 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
         return null;
     }
+
+    private String formatValueToPicture(double value, String picture) {
+        if (!PictureValidator.isNumericPicture(picture)) {
+            throw new IllegalArgumentException("Unsupported picture format: " + picture);
+        }
+
+        int[] parts = PictureValidator.extractIntegerAndFractionalWidth(picture);
+        int integerWidth = parts[0];
+        int fractionalWidth = parts[1];
+
+
+        StringBuilder formatPattern = new StringBuilder();
+
+        // Integer part → leading zeros to fill
+        formatPattern.append("%0").append(integerWidth).append("d");
+
+        if (fractionalWidth > 0) {
+            formatPattern.append(".%0").append(fractionalWidth).append("d");
+
+            long scaledValue = Math.round(value * Math.pow(10, fractionalWidth));
+            long integerPart = scaledValue / (long) Math.pow(10, fractionalWidth);
+            long fractionalPart = Math.abs(scaledValue % (long) Math.pow(10, fractionalWidth));
+
+            return String.format(formatPattern.toString(), integerPart, fractionalPart);
+        } else {
+            return String.format(formatPattern.toString(), (long) value);
+        }
+    }
+
+
+
+
+
 
     /**
      *  resolves the value of an operand if it's an entry by checking if the entry is valid,
