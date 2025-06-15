@@ -463,7 +463,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 throw new RuntimeException("Ambiguous SIGNAL OFF: a paragraph named 'OFF' exists.");
             }
             activeSignalTarget = Optional.empty();
-            System.out.println("Signal handler turned OFF.");
         } else {
             String paragraph = ctx.ID().getText();
             if (!paragraphBodies.containsKey(paragraph)) {
@@ -473,7 +472,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 throw new RuntimeException("SIGNAL target paragraph '" + paragraph + "' does not exist.");
             }
             activeSignalTarget = Optional.of(paragraph);
-            System.out.println("Signal handler set to: " + paragraph);
         }
         return null;
     }

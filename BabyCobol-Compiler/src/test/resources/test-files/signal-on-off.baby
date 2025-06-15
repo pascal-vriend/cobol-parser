@@ -1,0 +1,29 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. signal-on-then-off.
+
+       DATA DIVISION.
+       01 A PICTURE IS 9(1).
+       01 B PICTURE IS 9(1).
+       01 PHASE PICTURE IS X(1).
+
+       PROCEDURE DIVISION.
+           MOVE 5 TO A
+           MOVE 0 TO B
+           MOVE "A" TO PHASE
+
+           SIGNAL rescue ON ERROR
+           DISPLAY ">> First attempt: will trigger error"
+           DIVIDE B INTO A GIVING B
+
+           DISPLAY ">> This should not be reached after first error".
+
+       rescue.
+           DISPLAY "!! In rescue paragraph. PHASE=" PHASE
+           MOVE "B" TO PHASE
+           SIGNAL OFF ON ERROR
+           DISPLAY ">> Signal OFF now. Triggering second error"
+           DIVIDE B INTO A GIVING B
+           DISPLAY ">> You should never see this".
+
+       final.
+           DISPLAY ">> Program end".
