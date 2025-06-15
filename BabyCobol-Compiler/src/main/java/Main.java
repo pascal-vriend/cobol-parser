@@ -17,34 +17,18 @@ public class Main {
                        PROGRAM-ID. PictureDemo.
                 
                        DATA DIVISION.
-                       01 X.
-                          05 A PICTURE IS 9(3).
-                          05 B PICTURE IS 9(3).
-                          05 C PICTURE IS 9(3).
-                
-                       01 Y.
-                          05 A PICTURE IS 9(3).
-                          05 C PICTURE IS 9(3).
-                          05 D PICTURE IS 9(3).
-                       01 Z PICTURE IS 9V9.
+                       01 R PICTURE IS 9.
+                       01 RESULT PICTURE IS 9.
                 
                 
                        PROCEDURE DIVISION.
                        A.
-                           ACCEPT A OF X.
-                           ACCEPT B OF X.
-                           ACCEPT C OF X.
-                           ACCEPT A OF Y.
-                           ACCEPT C OF Y.
-                           ACCEPT D OF Y.
-                           ACCEPT Z.
+                           ACCEPT RESULT.
+                           ACCEPT R.
                        B.
-                           SUBTRACT X FROM Y.
-                           DISPLAY A OF Y.
-                           DISPLAY C OF Y.
-                           DISPLAY D OF Y.
-                           SUBTRACT 1 2 FROM Z.
-                           DISPLAY Z.
+                           DIVIDE 3 INTO 7 GIVING RESULT REMAINDER R.
+                           DISPLAY RESULT.
+                           DISPLAY R.
                            STOP.
                 """;
 

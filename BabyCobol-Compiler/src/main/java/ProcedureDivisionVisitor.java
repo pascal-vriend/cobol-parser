@@ -654,8 +654,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
      * to either the giving target or the TO target.
      */
 
-    //TODO use MOVE for giving for composite fields
-    //TODO implement remainder for divide
+    //TODO use MOVE for giving/remainder for composite fields
     //TODO overflow/ picture validator for signed numbers
 
     @Override
@@ -667,6 +666,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 : "UNKNOWN";
 
         boolean hasGiving = !ctx.GIVING().isEmpty();
+        boolean hasRemainder = ctx.REMAINDER() != null;
 
         // Extract operands (both qualifiedName and NUMBER_LITERAL)
         List<ParseTree> operands = ctx.children.stream()
@@ -682,7 +682,14 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
 
         // TO target is the operand after "TO"
-        int toIndex = hasGiving ? operands.size() - ctx.GIVING().size() - 1 : operands.size() - 1;
+        int givingCount = ctx.GIVING().size();
+        int toIndex;
+
+        if (hasGiving) {
+            toIndex = operands.size() - givingCount - (hasRemainder ? 1 : 0) - 1;
+        } else {
+            toIndex = operands.size() - 1;
+        }
         List<OperandValue> sourceValues = new ArrayList<>();
 
 
@@ -697,6 +704,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
         OperandValue firstOperand = sourceValues.get(0);
         OperandValue secondOperand = targetValue;
+        int remainder = 0;
 
 
         if (firstOperand.isComposite() && secondOperand.isComposite()) {
@@ -717,12 +725,16 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     double sourceVal = entry.getValue();
                     double currentTargetVal = resultMap.getOrDefault(key, 0.0);
 
+
                     double updatedVal = switch (opName) {
                         case "ADD" -> currentTargetVal + sourceVal;
                         case "SUBTRACT" -> currentTargetVal - sourceVal;
                         case "MULTIPLY" -> currentTargetVal * sourceVal;
                         case "DIVIDE" -> {
                             if (sourceVal == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
+                            if (hasRemainder && result == secondOperand.getNumericValue()) {
+                                remainder = (int)(result % operand.getNumericValue());
+                            }
                             yield currentTargetVal / sourceVal;
                         }
                         default -> throw new RuntimeException(opName + ": Unsupported operation on composite fields.");
@@ -749,6 +761,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     case "MULTIPLY" -> result * operand.getNumericValue();
                     case "DIVIDE" -> {
                         if (operand.getNumericValue() == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
+                        if (hasRemainder && result == secondOperand.getNumericValue()) {
+                            remainder = (int)(result % operand.getNumericValue());
+                        }
+
                         yield result / operand.getNumericValue();
                     }
                     default -> throw new RuntimeException("Unknown operation: " + opName);
@@ -757,8 +773,19 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
             // GIVING clause
             if (hasGiving) {
-                List<BabyCobolParser.QualifiedNameContext> targets = ctx.qualifiedName()
-                        .subList(ctx.qualifiedName().size() - ctx.GIVING().size(), ctx.qualifiedName().size());
+                List<BabyCobolParser.QualifiedNameContext> targets;
+                int totalQualifiedNames = ctx.qualifiedName().size();
+
+                if (hasRemainder) {
+                    // Exclude the last qualifiedName (REMAINDER target)
+                    targets = ctx.qualifiedName()
+                            .subList(totalQualifiedNames - givingCount - 1, totalQualifiedNames - 1);
+                } else {
+                    targets = ctx.qualifiedName()
+                            .subList(totalQualifiedNames - givingCount, totalQualifiedNames);
+                }
+
+
 
                 for (BabyCobolParser.QualifiedNameContext qnCtx : targets) {
                     DataEntry entry = dataModel.resolveEntry(qnCtx);
@@ -766,6 +793,16 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                         throw new RuntimeException(opName + ": Invalid target in GIVING clause: " + getQualifiedPath(qnCtx));
                     }
                     assignToTarget(entry, formatValueToPicture(result, entry.getPicture()));
+                    if (hasRemainder) {
+                        BabyCobolParser.QualifiedNameContext remainderTargetCtx = ctx.qualifiedName()
+                                .get(ctx.qualifiedName().size() - 1); // Assuming REMAINDER qualifiedName is last
+                        DataEntry remainderEntry = dataModel.resolveEntry(remainderTargetCtx);
+                        if (remainderEntry == null || !remainderEntry.hasPicture() || !PictureValidator.isNumericPicture(remainderEntry.getPicture())) {
+                            throw new RuntimeException("DIVIDE: Invalid target for REMAINDER: " + getQualifiedPath(remainderTargetCtx));
+                        }
+
+                        assignToTarget(remainderEntry, formatValueToPicture(remainder, remainderEntry.getPicture()));
+                    }
 
                 }
             } else {
