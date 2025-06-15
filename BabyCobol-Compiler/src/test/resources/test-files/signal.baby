@@ -1,0 +1,22 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. signal-handler-test.
+
+       DATA DIVISION.
+       01 A PICTURE IS 9(1).
+       01 B PICTURE IS 9(1).
+
+       PROCEDURE DIVISION.
+           MOVE 5 TO A
+           MOVE 0 TO B
+           SIGNAL handler ON ERROR
+           DISPLAY "About to divide."
+           DIVIDE B INTO A GIVING A
+           DISPLAY "This should not appear.".
+
+       extra.
+           DISPLAY "this should also not appear".
+
+       handler.
+           DISPLAY "!! Caught fatal error, switching to handler.".
+       final.
+           DISPLAY "continued to the end.".

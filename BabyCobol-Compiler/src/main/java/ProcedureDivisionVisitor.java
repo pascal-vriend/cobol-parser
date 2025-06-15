@@ -18,6 +18,7 @@ import runtime.ExecutionFrame;
 // TODO visit COPY statement in procedure division
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
+    private Optional<String> activeSignalTarget = Optional.empty();
     private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
     private final Deque<ExecutionFrame> callStack = new ArrayDeque<>();
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
@@ -77,7 +78,16 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
         System.out.println("output of program:");
         String entryPoint = paragraphOrder.get(0);
-        execute(entryPoint);
+        try {
+            execute(entryPoint);
+        } catch (RuntimeException ex){
+            if (activeSignalTarget.isPresent()) {
+                callStack.clear(); // abandon all control flow
+                execute(activeSignalTarget.get()); // re-enter execution from signal point
+            } else {
+                throw ex; // terminate normally
+            }
+        }
         System.out.println("end of program");
     }
 
@@ -400,7 +410,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
     }
 
-
     @Override
     public Void visitProcedureSentences(BabyCobolParser.ProcedureSentencesContext ctx) {
         String name = "PARAGRAPH$" + UUID.randomUUID().toString().replace("-", "");
@@ -446,6 +455,28 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
+
+    @Override
+    public Void visitSignalStatement(BabyCobolParser.SignalStatementContext ctx) {
+        if (ctx.OFF() != null) {
+            if (paragraphBodies.containsKey("OFF")) {
+                throw new RuntimeException("Ambiguous SIGNAL OFF: a paragraph named 'OFF' exists.");
+            }
+            activeSignalTarget = Optional.empty();
+            System.out.println("Signal handler turned OFF.");
+        } else {
+            String paragraph = ctx.ID().getText();
+            if (!paragraphBodies.containsKey(paragraph)) {
+                for(String present: paragraphBodies.keySet()){
+                    System.out.println(present);
+                }
+                throw new RuntimeException("SIGNAL target paragraph '" + paragraph + "' does not exist.");
+            }
+            activeSignalTarget = Optional.of(paragraph);
+            System.out.println("Signal handler set to: " + paragraph);
+        }
+        return null;
+    }
 
     /**
      * Visits the alter statements. It exacts the ID's, checks if the source paragraph exists,

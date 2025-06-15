@@ -1,0 +1,38 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. signal-loop-perform-test.
+
+       DATA DIVISION.
+       01 I PICTURE IS 9(1).
+       01 J PICTURE IS 9(1).
+
+       PROCEDURE DIVISION.
+           SIGNAL handler ON ERROR
+           MOVE 1 TO I
+
+           PERFORM outer-loop.
+
+           DISPLAY "This should not appear.".
+
+       outer-loop.
+           DISPLAY ">> Entering outer loop"
+           LOOP
+               VARYING I FROM 1 TO 3
+               DISPLAY ">> I=" I
+               PERFORM inner-loop
+           END.
+           DISPLAY ">> Finished outer loop".
+
+       inner-loop.
+           DISPLAY "   >> Entering inner loop"
+           LOOP
+               VARYING J FROM 1 TO 3
+               DISPLAY "   >> J=" J
+               IF J = 2
+                   THEN DIVIDE 0 INTO J GIVING J
+               END
+           END.
+           DISPLAY "   >> Finished inner loop".
+
+       handler.
+           DISPLAY "!! Error caught in handler —
+      -      exiting loops and performs.".
