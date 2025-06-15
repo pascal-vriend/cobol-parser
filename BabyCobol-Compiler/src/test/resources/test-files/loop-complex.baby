@@ -8,33 +8,41 @@
        PROCEDURE DIVISION.
        MAIN.
            MOVE 5 TO LIMIT.
-           DISPLAY "START" WITH NO ADVANCING.
+           DISPLAY "START".
 
+           DISPLAY "LOOP1:"
       *    Loop from 1 to LIMIT by 2
            LOOP
                VARYING I FROM 1 TO LIMIT BY 2
                DISPLAY I WITH NO ADVANCING
            END.
+           DISPLAY ""
 
+           DISPLAY "LOOP2:"
       *    Loop with only VARYING (should default to FROM 1 TO max BY 1)
            LOOP
                VARYING I
                DISPLAY I WITH NO ADVANCING
                WHILE I < 3
            END.
+           DISPLAY ""
 
+           DISPLAY "LOOP3:"
       *    Loop with reversed clause order
            LOOP
                DISPLAY I WITH NO ADVANCING
                WHILE I < 4
                VARYING I FROM 1 BY 1 TO LIMIT
            END.
+           DISPLAY ""
 
+           DISPLAY "LOOP4:"
       *    Loop with UNTIL instead of WHILE
            LOOP
                VARYING I FROM 1 TO 4
                DISPLAY I WITH NO ADVANCING
                UNTIL I = 3
            END.
+           DISPLAY ""
 
            STOP.

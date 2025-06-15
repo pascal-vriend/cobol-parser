@@ -16,11 +16,13 @@ import runtime.ExecutionFrame;
 public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final DataDivisionVisitor dataModel;
     private final Map<String, AtomicReference<String>> alterableJumps = new HashMap<>();
-    private boolean jumpOccured;
     private final Deque<ExecutionFrame> callStack = new ArrayDeque<>();
     private final List<CallSignatureEntry> expectedSignature = new ArrayList<>();
     private final List<String> paragraphOrder = new ArrayList<>();
     private final Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
+    private final Map<String, List<BabyCobolParser.StatementContext>> loopBodies = new HashMap<>();
+    private final Map<String, List<LoopCounter>> loopCounters = new HashMap<>();
+
     private final Scanner scanner = new Scanner(System.in);
 
     public ProcedureDivisionVisitor(DataDivisionVisitor dataModel) {
@@ -76,103 +78,142 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
     public void execute(String startParagraph) {
-        // When starting without perform, treat as range of 1 paragraph
         List<String> singleParagraphRange = List.of(startParagraph);
         callStack.push(new ExecutionFrame(startParagraph, 0, false,
                                           new LinkedHashSet<>(singleParagraphRange), 1, 0, 0, true));
+
+        callStackLoop:
         while (!callStack.isEmpty()) {
             ExecutionFrame frame = callStack.pop();
-            String current = frame.paragraph;
+            String currentParagraph = frame.paragraph;
             int index = frame.statementIndex;
 
-            List<BabyCobolParser.StatementContext> statements = paragraphBodies.get(current);
+
+            // first check if the current frame is a loop and the conditions for running are met
+            if (loopBodies.containsKey(currentParagraph)){
+                for (LoopCounter counter: loopCounters.get(currentParagraph)){
+                    for (LoopCondition condition : counter.conditions){
+                        if (!evaluateBooleanExpr(condition.expr) && condition.type == LoopCondition.ClauseType.WHILE) {
+                            loopBodies.remove(currentParagraph);
+                            loopCounters.remove(currentParagraph);
+                            continue callStackLoop;
+                        }
+                        if (evaluateBooleanExpr(condition.expr) && condition.type == LoopCondition.ClauseType.UNTIL) {
+                            loopBodies.remove(currentParagraph);
+                            loopCounters.remove(currentParagraph);
+                            continue callStackLoop;
+                        }
+                    }
+                }
+            }
+
+            List<BabyCobolParser.StatementContext> statements = paragraphBodies.get(currentParagraph);
             if (statements == null) {
-                throw new RuntimeException("Unknown paragraph: " + current);
+                statements = loopBodies.get(currentParagraph);
+            }
+
+            if (statements == null) {
+                throw new RuntimeException("Unknown paragraph: " + currentParagraph);
             }
 
             boolean finishedParagraph = true;
 
             while (index < statements.size()) {
                 BabyCobolParser.StatementContext stmt = statements.get(index);
-
-                if (stmt.performStatement() != null) {
-                    // Save current frame to resume after perform
-                    callStack.push(new ExecutionFrame(current, index + 1, frame.returnAfter,
-                                                      frame.range, frame.performCount, frame.performIndex, frame.rangeIndex, true));
-                    handlePerform(stmt.performStatement(), frame); // adds the paragraph to be performed to the call stack.
+                if (stmt.loopStatement() != null) {
+                    callStack.push(new ExecutionFrame(currentParagraph, index + 1, frame.returnAfter,
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, true));
+                    handleLoop(stmt.loopStatement());
                     finishedParagraph = false;
                     break;
-                } if (stmt.goToStatement() != null) {
-                    jumpOccured = true;
-                    String target = resolveJump(current, stmt.goToStatement());
-                    if (frame.range != null && !frame.range.contains(target)) {
-                        // GO TO outside of current perform scope
-                        callStack.clear();
-                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, true));
-                        finishedParagraph = false;
-                    } else if (frame.range != null) {
-                        // GO TO inside of perform range
-                        callStack.push(new ExecutionFrame(
-                                target,
-                                0,
-                                true,
-                                frame.range,
-                                frame.performCount,
-                                frame.performIndex,
-                                new ArrayList<>(frame.range).indexOf(target),
-                                false
-                        ));
-                        finishedParagraph = false;
-                    } else {
-                        // normal go to
-                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false));
-                        finishedParagraph = false;
-                    }
+                }
+
+                if (stmt.performStatement() != null) {
+                    callStack.push(new ExecutionFrame(currentParagraph, index + 1, frame.returnAfter,
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, true));
+                    handlePerform(stmt.performStatement());
+                    finishedParagraph = false;
                     break;
                 }
-                else if (stmt.stopStatement() != null) {
-                    System.out.println("STOP encountered. Terminating execution.");
+
+                if (stmt.goToStatement() != null) {
+                    String target = resolveJump(currentParagraph, stmt.goToStatement());
+                    if (frame.range != null && !frame.range.contains(target)) {
+                        callStack.clear();
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, true));
+                    } else if (frame.range != null) {
+                        callStack.push(new ExecutionFrame(
+                                target, 0, true, frame.range,
+                                frame.executionCount, frame.executionIndex,
+                                new ArrayList<>(frame.range).indexOf(target), false));
+                    } else {
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false));
+                    }
+                    finishedParagraph = false;
+                    break;
+                }
+
+                if (stmt.stopStatement() != null) {
                     return;
+                }
+                visit(stmt);
+                index++;
+            }
+
+            if (finishedParagraph && frame.returnAfter && !loopBodies.containsKey(frame.paragraph)) {
+                List<String> rangeList = new ArrayList<>(frame.range);
+                if (frame.rangeIndex + 1 < rangeList.size()) {
+                    String nextParagraph = rangeList.get(frame.rangeIndex + 1);
+                    callStack.push(new ExecutionFrame(nextParagraph, 0, true,
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex + 1, false));
                 } else {
-                    visit(stmt);
-                    index++;
+                    if (frame.executionIndex + 1 < frame.executionCount) {
+                        String firstParagraph = rangeList.get(0);
+                        callStack.push(new ExecutionFrame(firstParagraph, 0, true,
+                                                          frame.range, frame.executionCount, frame.executionIndex + 1, 0, false));
+                    } else {
+                    }
                 }
             }
 
-            if (finishedParagraph && frame.returnAfter) {
-                // Move to next paragraph in range
-                List<String> rangeList = new ArrayList<>(frame.range);
+            if (finishedParagraph && frame.range != null && loopBodies.containsKey(frame.paragraph)) {
+                String loopId = frame.range.iterator().next();
+                List<LoopCounter> counters = loopCounters.get(loopId);
+                boolean done = false;
 
-                if (frame.rangeIndex + 1 < rangeList.size()) {
-                    // Next paragraph in range, same iteration
-                    String nextParagraph = rangeList.get(frame.rangeIndex + 1);
-                    callStack.push(new ExecutionFrame(nextParagraph, 0, true,
-                                                      frame.range, frame.performCount, frame.performIndex, frame.rangeIndex + 1, false));
-                } else {
-                    // Completed all paragraphs in range for current iteration
-                    if (frame.performIndex + 1 < frame.performCount) {
-                        // Repeat whole range for next iteration
-                        String firstParagraph = rangeList.get(0);
-                        callStack.push(new ExecutionFrame(firstParagraph, 0, true,
-                                                          frame.range, frame.performCount, frame.performIndex + 1, 0, false));
+                for (int i = counters.size() - 1; i >= 0; i--) {
+                    LoopCounter c = counters.get(i);
+                    c.advance();
+                    if (c.isOutOfBounds()) {
+                        if (i == 0) {
+                            done = true;
+                        }
+                        c.reset();
+                    } else {
+                        break;
                     }
+                }
+
+                if (!done) {
+                    callStack.push(new ExecutionFrame(loopId, 0, true,
+                                                      new LinkedHashSet<>(List.of(loopId)), Integer.MAX_VALUE, 0, 0, false));
+                } else {
+                    loopBodies.remove(loopId);
+                    loopCounters.remove(loopId);
                 }
             }
 
             if (finishedParagraph && !frame.returnAfter && frame.allowFallthrough) {
-                // After finishing current paragraph and not inside a perform,
-                // find next paragraph and push it
-                int currentIndex = paragraphOrder.indexOf(current);
-
+                int currentIndex = paragraphOrder.indexOf(currentParagraph);
                 if (currentIndex >= 0 && currentIndex + 1 < paragraphOrder.size()) {
                     String nextParagraph = paragraphOrder.get(currentIndex + 1);
-                    // Push next paragraph with initial state
                     callStack.push(new ExecutionFrame(nextParagraph, 0, false,
                                                       new LinkedHashSet<>(List.of(nextParagraph)), 1, 0, 0, true));
                 }
             }
         }
     }
+
 
 
 
@@ -206,7 +247,74 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-    private void handlePerform(BabyCobolParser.PerformStatementContext ctx, ExecutionFrame callerFrame) {
+    private void handleLoop(BabyCobolParser.LoopStatementContext loopStmt) {
+        List<BabyCobolParser.StatementContext> body = new ArrayList<>();
+        List<LoopCounter> counters = new ArrayList<>();
+        List<LoopCondition> conditions = new ArrayList<>();
+
+        String loopId = "LOOP$" + UUID.randomUUID().toString().replace("-", "");
+
+        // First pass: process VARYING clauses and initialize counters
+        for (var elem : loopStmt.loopElement()) {
+            if (elem.varying() != null) {
+                DataEntry entry = dataModel.resolveEntry(elem.varying().qualifiedName());
+                if (entry == null) continue;
+
+                int from = 1;
+                int to = Integer.parseInt(resolveMoveValue("HIGH-VALUES", entry.getPicture()));
+                int by = 1;
+
+                for (var clause : elem.varying().varyingClause()) {
+                    if (clause.from() != null)
+                        from = resolveAtomicToInt(clause.from().atomic());
+                    else if (clause.to() != null)
+                        to = resolveAtomicToInt(clause.to().atomic());
+                    else if (clause.by() != null)
+                        by = resolveAtomicToInt(clause.by().atomic());
+                }
+
+                // Immediately set initial value in the data model
+                assignToTarget(entry, String.valueOf(from));
+
+                counters.add(new LoopCounter(loopId, entry, from, to, by));
+            }
+        }
+
+        // Second pass: collect loop conditions
+        for (var elem : loopStmt.loopElement()) {
+            if (elem.whileClause() != null) {
+                conditions.add(new LoopCondition(elem.whileClause().booleanExpr(),
+                                                 LoopCondition.ClauseType.WHILE));
+            } else if (elem.untilClause() != null) {
+                conditions.add(new LoopCondition(elem.untilClause().booleanExpr(),
+                                                 LoopCondition.ClauseType.UNTIL));
+            }
+        }
+
+        // Apply all conditions to each counter
+        for (LoopCounter c : counters) {
+            c.conditions.addAll(conditions);
+        }
+
+        // Third pass: collect statement elements
+        for (var elem : loopStmt.loopElement()) {
+            if (elem.statement() != null) {
+                body.add(elem.statement());
+            }
+        }
+
+        loopBodies.put(loopId, body);
+        loopCounters.put(loopId, counters);
+
+        // Push loop frame
+        callStack.push(new ExecutionFrame(loopId, 0, true,
+                                          new LinkedHashSet<>(List.of(loopId)), 1, 0, 0, false));
+    }
+
+
+
+
+    private void handlePerform(BabyCobolParser.PerformStatementContext ctx) {
         String from = ctx.ID(0).getText();
         String to = ctx.ID().size() == 2 ? ctx.ID(1).getText() : from;
 
@@ -684,7 +792,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                         // Regular MOVE between two field items
                         String val = sourceEntry.getValue();
                         assignToTarget(targetEntry, val);
-                        System.out.printf("MOVE: Set %s = '%s'%n", targetEntry.getQualifiedName(), val);
 
                     } else {
                         System.out.printf("Skipping MOVE: Incompatible structure between %s (%s) and %s (%s)%n",
@@ -727,112 +834,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         PictureValidator.validate(targetEntry.getPicture(), value);
         targetEntry.setValue(value);
     }
-
-
-    //TODO refactor everything, should use the callstack.
-    @Override
-    public Void visitLoopStatement(BabyCobolParser.LoopStatementContext ctx) {
-        String variableName = null;
-        DataEntry variableEntry = null;
-
-        int current = 1;
-        int to = Integer.MAX_VALUE;
-        int by = 1;
-
-        List<BabyCobolParser.StatementContext> loopBody = new ArrayList<>();
-        List<BabyCobolParser.BooleanExprContext> whileConditions = new ArrayList<>();
-        List<BabyCobolParser.BooleanExprContext> untilConditions = new ArrayList<>();
-
-        // First pass: collect all loop metadata and body
-        for (var elem : ctx.loopElement()) {
-            if (elem.varying() != null) {
-                var v = elem.varying();
-
-                if (v.varName != null) {
-                    variableName = v.varName.getText();
-                    variableEntry = dataModel.resolveEntry(v.varName);
-                    if (variableEntry == null)
-                        throw new RuntimeException("Unknown loop variable: " + variableName);
-                    if (!PictureValidator.isNumericPicture(variableEntry.getPicture()))
-                        throw new RuntimeException("VARYING variable must be numeric: " + variableName);
-                }
-
-                for (var clause : v.varyingClause()) {
-                    if (clause.fromClause != null) {
-                        current = resolveAtomicToInt(clause.fromClause.value);
-                    }
-                    if (clause.toClause != null) {
-                        to = resolveAtomicToInt(clause.toClause.value);
-                    }
-                    if (clause.byClause != null) {
-                        by = resolveAtomicToInt(clause.byClause.value);
-                    }
-                }
-            } else if (elem.whileClause() != null) {
-                whileConditions.add(elem.whileClause().cond);
-            } else if (elem.untilClause() != null) {
-                untilConditions.add(elem.untilClause().cond);
-            } else if (elem.statement() != null) {
-                loopBody.add(elem.statement());
-            }
-        }
-
-        // If no VARYING clause was present but a variable name was expected
-        if (variableEntry == null && variableName != null) {
-            throw new RuntimeException("Loop variable " + variableName + " not declared");
-        }
-
-        // Apply default TO value if missing (use HIGH-VALUES semantics)
-        if (to == Integer.MAX_VALUE && variableEntry != null) {
-            String highVal = resolveMoveValue("HIGH-VALUES", variableEntry.getPicture());
-            try {
-                to = Integer.parseInt(highVal);
-            } catch (NumberFormatException e) {
-                throw new RuntimeException("Cannot determine numeric HIGH-VALUES for " + variableName +
-                                                   " with PICTURE " + variableEntry.getPicture());
-            }
-        }
-
-        // Loop execution
-        loop:
-        while (true) {
-            if (variableEntry != null) {
-                variableEntry.setValue(String.valueOf(current));
-            }
-
-            // Evaluate WHILE conditions
-            for (var cond : whileConditions) {
-                if (!evaluateBooleanExpr(cond)) {
-                    break loop;
-                }
-            }
-
-            // Evaluate UNTIL conditions
-            for (var cond : untilConditions) {
-                if (evaluateBooleanExpr(cond)) {
-                    break loop;
-                }
-            }
-
-            // Execute body
-            for (var stmt : loopBody) {
-                visit(stmt);
-            }
-
-            // Advance loop counter
-            current += by;
-            if (variableEntry != null) {
-                variableEntry.setValue(String.valueOf(current));
-            }
-
-            // Implicit bounds check for TO
-            if (by > 0 && current > to) break;
-            if (by < 0 && current < to) break;
-        }
-
-        return null;
-    }
-
 
 
     /**

@@ -1,0 +1,17 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LoopNeverExecutes.
+
+       DATA DIVISION.
+       01 I PICTURE IS 9(2).
+
+       PROCEDURE DIVISION.
+       MAIN.
+           MOVE 0 TO I.
+           DISPLAY "START LOOP".
+           LOOP
+               VARYING I FROM 1 TO 5
+               WHILE I < 1
+               DISPLAY "THIS SHOULD NOT PRINT"
+           END.
+           DISPLAY "LOOP COMPLETED".
+           STOP.

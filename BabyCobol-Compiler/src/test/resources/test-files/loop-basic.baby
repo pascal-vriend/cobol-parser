@@ -15,7 +15,6 @@
                FROM 1
                TO LIMIT
                BY 1
-               WHILE CONTROL < 10
                DISPLAY I
                MOVE I TO CONTROL
            END
