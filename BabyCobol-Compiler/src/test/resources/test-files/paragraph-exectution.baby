@@ -2,6 +2,10 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID.  paragraph-execution.
        PROCEDURE DIVISION.
+           DISPLAY "statement 1 without paragraph name in sentence 1"
+           DISPLAY "statement 2 without paragraph name in sentence 1".
+           DISPLAY "statement 1 without paragraph name in sentence 2"
+           DISPLAY "statement 2 without paragraph name in sentence 2".
        A.
            DISPLAY "executed paragraph A.".
        B.
@@ -9,4 +13,3 @@
            PERFORM A.
        C.
            DISPLAY "executed paragraph C.".
-       D.

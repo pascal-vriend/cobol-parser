@@ -94,7 +94,15 @@ representation
 //------------------------------------------------
 
 procedureDivision
-    : PROCEDURE DIVISION usingClause? PERIOD paragraph+
+    : PROCEDURE DIVISION usingClause? PERIOD procedureSentences? procedureParagraph?
+    ;
+
+procedureSentences
+    : sentence+
+    ;
+
+procedureParagraph
+    : paragraph+
     ;
 
 usingClause
@@ -108,7 +116,7 @@ argument
     ;
 
 paragraph
-    : ID PERIOD sentence*
+    : ID PERIOD sentence+
     ;
 
 sentence

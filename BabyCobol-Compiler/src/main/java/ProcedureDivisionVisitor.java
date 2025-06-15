@@ -401,6 +401,18 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    @Override
+    public Void visitProcedureSentences(BabyCobolParser.ProcedureSentencesContext ctx) {
+        String name = "PARAGRAPH$" + UUID.randomUUID().toString().replace("-", "");
+        paragraphOrder.add(name);
+        List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
+
+        for (BabyCobolParser.SentenceContext sentence : ctx.sentence()) {
+            statements.addAll(sentence.statement());
+        }
+        paragraphBodies.put(name, statements);
+        return null;
+    }
 
     /**
      * Visits a paragraph. It adds a paragraph to the order and puts all sentences in a hashmap.
