@@ -109,6 +109,7 @@ NEXT: 'NEXT';
 SENTENCE: 'SENTENCE';
 STOP: 'STOP';
 
+
 // Special characters
 PERIOD   : '.';  // End of statement
 

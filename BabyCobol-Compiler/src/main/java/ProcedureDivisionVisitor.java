@@ -1,7 +1,10 @@
+import model.OperandValue;
 import runtime.ArgumentBinding;
 import runtime.CallSignatureEntry;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import model.DataEntry;
@@ -611,10 +614,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
      * to either the giving target or the TO target.
      */
 
-    //TODO add uniformity for fields
+    //TODO use MOVE for giving for composite fields
     //TODO implement remainder for divide
     //TODO overflow/ picture validator for signed numbers
-    //TODO match result with picture, so multiplying an int by int should not give a double.
+
     @Override
     public Void visitArithmeticStatement(BabyCobolParser.ArithmeticStatementContext ctx) {
         String opName = ctx.ADD() != null ? "ADD"
@@ -635,93 +638,193 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         if (operands.size() < 2)
             throw new RuntimeException(opName + ": Not enough operands");
 
+
+
+
         // TO target is the operand after "TO"
         int toIndex = hasGiving ? operands.size() - ctx.GIVING().size() - 1 : operands.size() - 1;
-        List<Double> sourceValues = new ArrayList<>();
+        List<OperandValue> sourceValues = new ArrayList<>();
+
+
 
         for (int i = 0; i < toIndex; i++) {
             sourceValues.add(resolveOperand(operands.get(i)));
         }
 
-        double targetValue = resolveOperand(operands.get(toIndex));
-        double result;
+        OperandValue targetValue = resolveOperand(operands.get(toIndex));
+        double result = 0;
 
-        switch (opName) {
-            case "ADD":
-                result = targetValue + sourceValues.stream().mapToDouble(Double::doubleValue).sum();
-                break;
-            case "SUBTRACT":
-                result = targetValue;
-                for (double v : sourceValues) result -= v;
-                break;
-            case "MULTIPLY":
-                result = targetValue;
-                for (double v : sourceValues) result *= v;
-                break;
-            case "DIVIDE":
-                result = targetValue;
-                for (double v : sourceValues) {
-                    if (v == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
-                    result /= v;
+
+        OperandValue firstOperand = sourceValues.get(0);
+        OperandValue secondOperand = targetValue;
+
+
+        if (firstOperand.isComposite() && secondOperand.isComposite()) {
+            if (!(operands.get(toIndex) instanceof BabyCobolParser.QualifiedNameContext targetQnCtx)) {
+                throw new RuntimeException(opName + ": Target of composite operation must be a qualified name.");
+            }
+
+            DataEntry targetEntry = dataModel.resolveEntry(targetQnCtx);
+            if (targetEntry == null || !targetEntry.isComposite()) {
+                throw new RuntimeException(opName + ": Target is not a composite field: " + getQualifiedPath(targetQnCtx));
+            }
+
+            Map<String, Double> resultMap = new HashMap<>(secondOperand.getCompositeValues());
+
+            for (OperandValue operand : sourceValues) {
+                for (Map.Entry<String, Double> entry : operand.getCompositeValues().entrySet()) {
+                    String key = entry.getKey();
+                    double sourceVal = entry.getValue();
+                    double currentTargetVal = resultMap.getOrDefault(key, 0.0);
+
+                    double updatedVal = switch (opName) {
+                        case "ADD" -> currentTargetVal + sourceVal;
+                        case "SUBTRACT" -> currentTargetVal - sourceVal;
+                        case "MULTIPLY" -> currentTargetVal * sourceVal;
+                        case "DIVIDE" -> {
+                            if (sourceVal == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
+                            yield currentTargetVal / sourceVal;
+                        }
+                        default -> throw new RuntimeException(opName + ": Unsupported operation on composite fields.");
+                    };
+
+                    resultMap.put(key, updatedVal);
                 }
-                break;
-            default:
-                throw new RuntimeException("Unknown arithmetic operation.");
-        }
+            }
 
-        // GIVING clause
-        if (hasGiving) {
-            List<BabyCobolParser.QualifiedNameContext> targets = ctx.qualifiedName()
-                    .subList(ctx.qualifiedName().size() - ctx.GIVING().size(), ctx.qualifiedName().size());
-
-            for (BabyCobolParser.QualifiedNameContext qnCtx : targets) {
-                DataEntry entry = dataModel.resolveEntry(qnCtx);
-                if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
-                    throw new RuntimeException(opName + ": Invalid target in GIVING clause: " + getQualifiedPath(qnCtx));
+// Now write the resultMap back into the targetEntry:
+            for (Map.Entry<String, Double> entry : resultMap.entrySet()) {
+                DataEntry child = targetEntry.getChildByName(entry.getKey());
+                if (child != null) {
+                    child.setValue(formatValueToPicture(entry.getValue(), child.getPicture()));
                 }
-                assignToTarget(entry, String.valueOf(result));
+            }
+
+        } else if ((firstOperand.isAtomic() || firstOperand.isField()) && (secondOperand.isAtomic() || (hasGiving && secondOperand.isField()))) {
+            result = secondOperand.getNumericValue();
+            for (OperandValue operand : sourceValues) {
+                result = switch (opName) {
+                    case "ADD" -> result + operand.getNumericValue();
+                    case "SUBTRACT" -> result - operand.getNumericValue();
+                    case "MULTIPLY" -> result * operand.getNumericValue();
+                    case "DIVIDE" -> {
+                        if (operand.getNumericValue() == 0.0) throw new RuntimeException("DIVIDE: Division by zero");
+                        yield result / operand.getNumericValue();
+                    }
+                    default -> throw new RuntimeException("Unknown operation: " + opName);
+                };
+            }
+
+            // GIVING clause
+            if (hasGiving) {
+                List<BabyCobolParser.QualifiedNameContext> targets = ctx.qualifiedName()
+                        .subList(ctx.qualifiedName().size() - ctx.GIVING().size(), ctx.qualifiedName().size());
+
+                for (BabyCobolParser.QualifiedNameContext qnCtx : targets) {
+                    DataEntry entry = dataModel.resolveEntry(qnCtx);
+                    if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
+                        throw new RuntimeException(opName + ": Invalid target in GIVING clause: " + getQualifiedPath(qnCtx));
+                    }
+                    assignToTarget(entry, formatValueToPicture(result, entry.getPicture()));
+
+                }
+            } else {
+                ParseTree toTarget = operands.get(toIndex);
+                if (toTarget instanceof BabyCobolParser.QualifiedNameContext qnCtx) {
+                    DataEntry entry = dataModel.resolveEntry(qnCtx);
+                    if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
+                        throw new RuntimeException(opName + ": Invalid target variable: " + getQualifiedPath(qnCtx));
+                    }
+
+                    assignToTarget(entry, formatValueToPicture(result, entry.getPicture()));
+
+                } else {
+                    throw new RuntimeException(opName + ": Cannot assign result to a literal.");
+                }
             }
         } else {
-            ParseTree toTarget = operands.get(toIndex);
-            if (toTarget instanceof BabyCobolParser.QualifiedNameContext qnCtx) {
-                DataEntry entry = dataModel.resolveEntry(qnCtx);
-                if (entry == null || !entry.hasPicture() || !PictureValidator.isNumericPicture(entry.getPicture())) {
-                    throw new RuntimeException(opName + ": Invalid target variable: " + getQualifiedPath(qnCtx));
-                }
-                assignToTarget(entry, String.valueOf(result));
-            } else {
-                throw new RuntimeException(opName + ": Cannot assign result to a literal.");
-            }
+            throw new RuntimeException(opName + ": Cannot mix composite and atomic operands.");
         }
+
+
+
+
 
         return null;
     }
+
+    private String formatValueToPicture(double value, String picture) {
+        if (!PictureValidator.isNumericPicture(picture)) {
+            throw new IllegalArgumentException("Unsupported picture format: " + picture);
+        }
+
+        int[] parts = PictureValidator.extractIntegerAndFractionalWidth(picture);
+        int integerWidth = parts[0];
+        int fractionalWidth = parts[1];
+
+
+        StringBuilder formatPattern = new StringBuilder();
+
+        // Integer part → leading zeros to fill
+        formatPattern.append("%0").append(integerWidth).append("d");
+
+        if (fractionalWidth > 0) {
+            formatPattern.append(".%0").append(fractionalWidth).append("d");
+
+            long scaledValue = Math.round(value * Math.pow(10, fractionalWidth));
+            long integerPart = scaledValue / (long) Math.pow(10, fractionalWidth);
+            long fractionalPart = Math.abs(scaledValue % (long) Math.pow(10, fractionalWidth));
+
+            return String.format(formatPattern.toString(), integerPart, fractionalPart);
+        } else {
+            return String.format(formatPattern.toString(), (long) value);
+        }
+    }
+
+
+
+
+
 
     /**
      *  resolves the value of an operand if it's an entry by checking if the entry is valid,
      *  retrieving its value and parsing it as a double. if it is not an entry, it is straightforward
      *  parsed as a double.
      */
-    private double resolveOperand(ParseTree operand) {
+    private OperandValue resolveOperand(ParseTree operand) {
         if (operand instanceof BabyCobolParser.QualifiedNameContext qnCtx) {
             DataEntry entry = dataModel.resolveEntry(qnCtx);
             if (entry == null) {
                 throw new RuntimeException("Operand: Variable not declared: " + getQualifiedPath(qnCtx));
             }
-            if (!entry.hasPicture()) {
-                throw new RuntimeException("Operand: Variable must have a PICTURE: " + entry.getQualifiedName());
+            if (entry.isComposite()) {
+                return new OperandValue(resolveCompositeValue(entry));
+            } else if (entry.hasPicture() && PictureValidator.isNumericPicture(entry.getPicture())) {
+                String val = entry.getValue();
+                if (val == null) {
+                    throw new RuntimeException("Operand: Variable not initialized: " + entry.getQualifiedName());
+                }
+                return new OperandValue(Double.parseDouble(val));
+            } else {
+                throw new RuntimeException("Operand: Variable must have a numeric PICTURE or be a composite: " + entry.getQualifiedName());
             }
-            if (!PictureValidator.isNumericPicture(entry.getPicture())) {
-                throw new RuntimeException("Operand: Variable is not numeric: " + entry.getQualifiedName());
-            }
-            String val = entry.getValue();
-            if (val == null) {
-                throw new RuntimeException("Operand: Variable not initialized: " + entry.getQualifiedName());
-            }
-            return Double.parseDouble(val);
         } else {
-            return Double.parseDouble(operand.getText()); // literal
+            return new OperandValue(Double.parseDouble(operand.getText())); // literal
         }
+    }
+
+    private Map<String, Double> resolveCompositeValue(DataEntry composite) {
+        Map<String, Double> values = new HashMap<>();
+        for (DataEntry child : composite.getChildren()) {
+            if (!child.hasPicture() || !PictureValidator.isNumericPicture(child.getPicture())) {
+                throw new RuntimeException("Composite contains non-numeric or invalid child: " + child.getQualifiedName());
+            }
+            if (child.getValue() == null) {
+                throw new RuntimeException("Composite field child not initialized: " + child.getQualifiedName());
+            }
+            values.put(child.getName(), Double.parseDouble(child.getValue()));
+        }
+        return values;
     }
 
 

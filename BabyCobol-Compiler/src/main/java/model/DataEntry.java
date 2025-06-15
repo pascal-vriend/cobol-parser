@@ -113,6 +113,15 @@ public class DataEntry {
         return "";
     }
 
+    public DataEntry getChildByName(String name) {
+        for (DataEntry child : children) {
+            if (child.name.equalsIgnoreCase(name)) {
+                return child;
+            }
+        }
+        return null;
+    }
+
     public void setValue(String value) {
         if (reference != null) {
             reference.setValue(value);
@@ -131,5 +140,17 @@ public class DataEntry {
 
     public DataEntry getReference() {
         return reference;
+    }
+
+    public boolean isComposite() {
+        if (children.isEmpty()) return false;
+
+        for (DataEntry child : children) {
+            if(!child.hasPicture()) {
+                return false;
+            }
+        }
+        System.out.println(this.name + " is a composite");
+        return true;
     }
 }
