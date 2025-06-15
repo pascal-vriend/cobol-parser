@@ -237,7 +237,7 @@ callStatement
     ;
 
 signalStatement
-    : SIGNAL (ID | OFF) (ON ERROR)?
+    : SIGNAL (ID | OFF) ON ERROR
     ;
 
 copyStatement
