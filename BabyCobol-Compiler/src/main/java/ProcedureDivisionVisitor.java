@@ -123,6 +123,15 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
             while (index < statements.size()) {
                 BabyCobolParser.StatementContext stmt = statements.get(index);
+
+                if (stmt.ifStatement() != null) {
+                    List<BabyCobolParser.StatementContext> inlined = handleIf(stmt.ifStatement());
+                    // Insert just after current `index`
+                    statements.addAll(index + 1, inlined);
+                    index++; // move to first of inlined block
+                    continue; // jump to new logic
+                }
+
                 if (stmt.loopStatement() != null) {
                     callStack.push(new ExecutionFrame(currentParagraph, index + 1, frame.returnAfter,
                                                       frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, true));
@@ -141,15 +150,28 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                 if (stmt.goToStatement() != null) {
                     String target = resolveJump(currentParagraph, stmt.goToStatement());
+                    if (loopBodies.containsKey(currentParagraph)) {
+                        loopBodies.remove(currentParagraph);
+                        loopCounters.remove(currentParagraph);
+                        // Remove any other loop frames left on the stack
+                        callStack.removeIf(f -> f.paragraph.equals(currentParagraph));
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false));
+                        finishedParagraph = false;
+                        break;
+                    }
+
                     if (frame.range != null && !frame.range.contains(target)) {
+                        // go to outside of perform range
                         callStack.clear();
                         callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, true));
                     } else if (frame.range != null) {
+                        // go to inside of perform range
                         callStack.push(new ExecutionFrame(
                                 target, 0, true, frame.range,
                                 frame.executionCount, frame.executionIndex,
                                 new ArrayList<>(frame.range).indexOf(target), false));
                     } else {
+                        // normal go to
                         callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false));
                     }
                     finishedParagraph = false;
@@ -247,6 +269,12 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
 
         return target;
+    }
+
+
+    private List<BabyCobolParser.StatementContext> handleIf(BabyCobolParser.IfStatementContext ctx) {
+        boolean cond = evaluateBooleanExpr(ctx.booleanExpr());
+        return cond ? ctx.thenStatements : ctx.elseStatements;
     }
 
 
@@ -1127,24 +1155,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
 
     //----------- boolean logic ---------------------
-
-    @Override
-    public Void visitIfStatement(BabyCobolParser.IfStatementContext ctx) {
-        boolean condition = evaluateBooleanExpr(ctx.booleanExpr());
-
-        if (condition) {
-            for (BabyCobolParser.StatementContext stmt : ctx.thenStatements) {
-                visit(stmt);
-            }
-        } else if (ctx.ELSE() != null) {
-            for (BabyCobolParser.StatementContext stmt : ctx.elseStatements) {
-                visit(stmt);
-            }
-        }
-        return null;
-    }
-
-
 
     private boolean evaluateBooleanExpr(BabyCobolParser.BooleanExprContext ctx) {
         if (ctx instanceof BabyCobolParser.AndExprContext andCtx) {

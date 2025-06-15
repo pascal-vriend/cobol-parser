@@ -9,17 +9,15 @@
        PROCEDURE DIVISION.
 
        MAIN.
-           MOVE 0 TO COUNTER.
-           MOVE 1 TO INDEX.
-           MOVE "N" TO FLAG.
-
-           PERFORM OUTER-PARAGRAPH THROUGH END-OUTER.
+           PERFORM OUTER-PARAGRAPH.
+           PERFORM FINISH.
            STOP.
 
        OUTER-PARAGRAPH.
            LOOP
                VARYING INDEX FROM 1 BY 1 TO 3
                DISPLAY "Outer loop index: " INDEX
+               MOVE "N" TO FLAG
                PERFORM INNER-PARAGRAPH
                IF INDEX = 2
                    THEN GO TO SKIP-INNER
@@ -44,5 +42,5 @@
        EXIT-INNER.
            DISPLAY "Exit inner loop with FLAG=" FLAG.
 
-       END-OUTER.
+       FINISH.
            DISPLAY "Finished outer perform".
