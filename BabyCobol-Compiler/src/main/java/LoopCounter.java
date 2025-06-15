@@ -5,7 +5,6 @@ import model.DataEntry;
 public class LoopCounter {
     public final String loopId;
     public final DataEntry variable;
-    public final List<LoopCondition> conditions = new ArrayList<>();
     public final int from;
     public final int to;
     public final int by;

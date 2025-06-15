@@ -25,6 +25,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final Map<String, List<BabyCobolParser.StatementContext>> paragraphBodies = new HashMap<>();
     private final Map<String, List<BabyCobolParser.StatementContext>> loopBodies = new HashMap<>();
     private final Map<String, List<LoopCounter>> loopCounters = new HashMap<>();
+    private final Map<String, List<LoopCondition>> loopConditions = new HashMap<>();
 
     private final Scanner scanner = new Scanner(System.in);
 
@@ -94,19 +95,20 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
             // first check if the current frame is a loop and the conditions for running are met
             if (loopBodies.containsKey(currentParagraph)){
-                for (LoopCounter counter: loopCounters.get(currentParagraph)){
-                    for (LoopCondition condition : counter.conditions){
+                for (LoopCondition condition: loopConditions.get(currentParagraph)){
                         if (!evaluateBooleanExpr(condition.expr) && condition.type == LoopCondition.ClauseType.WHILE) {
                             loopBodies.remove(currentParagraph);
+                            loopConditions.remove(currentParagraph);
                             loopCounters.remove(currentParagraph);
                             continue callStackLoop;
                         }
+
                         if (evaluateBooleanExpr(condition.expr) && condition.type == LoopCondition.ClauseType.UNTIL) {
                             loopBodies.remove(currentParagraph);
+                            loopConditions.remove(currentParagraph);
                             loopCounters.remove(currentParagraph);
                             continue callStackLoop;
                         }
-                    }
                 }
             }
 
@@ -224,6 +226,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                                                       new LinkedHashSet<>(List.of(loopId)), Integer.MAX_VALUE, 0, 0, false));
                 } else {
                     loopBodies.remove(loopId);
+                    loopConditions.remove(currentParagraph);
                     loopCounters.remove(loopId);
                 }
             }
@@ -322,10 +325,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             }
         }
 
-        // Apply all conditions to each counter
-        for (LoopCounter c : counters) {
-            c.conditions.addAll(conditions);
-        }
 
         // Third pass: collect statement elements
         for (var elem : loopStmt.loopElement()) {
@@ -336,6 +335,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
         loopBodies.put(loopId, body);
         loopCounters.put(loopId, counters);
+        loopConditions.put(loopId, conditions);
 
         // Push loop frame
         callStack.push(new ExecutionFrame(loopId, 0, true,

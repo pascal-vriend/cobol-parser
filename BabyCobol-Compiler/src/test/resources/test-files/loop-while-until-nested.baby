@@ -1,0 +1,27 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. while-until-nesting.
+
+       DATA DIVISION.
+       01 A PICTURE IS 9(1).
+       01 B PICTURE IS 9(1).
+
+       PROCEDURE DIVISION.
+           MOVE 0 TO A
+           MOVE 0 TO B
+
+           LOOP
+               WHILE A < 2
+               DISPLAY "A=" A
+               ADD 1 TO A
+
+               LOOP
+                   UNTIL B = 2
+                   DISPLAY "  B=" B
+                   ADD 1 TO B
+                   WHILE B < 3
+               END
+
+               MOVE 0 TO B
+           END.
+
+           DISPLAY "Done nesting.".

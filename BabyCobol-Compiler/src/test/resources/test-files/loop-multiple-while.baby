@@ -1,0 +1,27 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. loop-multi-while-test.
+
+       DATA DIVISION.
+       01 X PICTURE IS 9(1).
+       01 FLAG PICTURE IS X(1).
+
+       PROCEDURE DIVISION.
+       A.
+           MOVE 0 TO X
+           MOVE "N" TO FLAG
+
+           LOOP
+               WHILE FLAG = "N"
+               DISPLAY ">> Entered loop, X=" X
+               ADD 1 TO X
+
+               WHILE X < 3
+               DISPLAY ">> After increment, X=" X
+
+               IF X = 2
+                   THEN MOVE "Y" TO FLAG
+               END
+           END.
+
+           DISPLAY "Final X=" X
+           DISPLAY "Final FLAG=" FLAG.
