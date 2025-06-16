@@ -1154,7 +1154,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     public static String getQualifiedPath(BabyCobolParser.QualifiedNameContext ctx) {
         List<TerminalNode> ids = ctx.ID();
         List<String> pathParts = new ArrayList<>();
-        for (int i = ids.size() - 1; i >= 0; i--) {
+        for (int i = 0; i < ids.size(); i++) {
             pathParts.add(ids.get(i).getText().toUpperCase());
         }
         return String.join(" OF ", pathParts);

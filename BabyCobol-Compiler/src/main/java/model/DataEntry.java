@@ -1,9 +1,6 @@
 package model;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
+import java.util.*;
 
 
 //TODO fix the logic for storing like prictures. entries that use like should have the picture in picture, not like
@@ -23,14 +20,15 @@ public class DataEntry {
      * @return A full qualified name for this instance by stacking parents with OF as a delimiter
      */
     public String getQualifiedName() {
-        Deque<String> parts = new ArrayDeque<>();
+        List<String> parts = new ArrayList<>();
         DataEntry current = this;
         while (current != null) {
-            parts.push(current.name.toUpperCase());
+            parts.add(current.name.toUpperCase());  // Append instead of push
             current = current.parent;
         }
         return String.join(" OF ", parts);
     }
+
 
     public boolean hasPicture() {
         return picture != null;
