@@ -35,6 +35,7 @@ public class BabyCobolRunner {
 
             DataDivisionVisitor dataVisitor = new DataDivisionVisitor();
             dataVisitor.visit(tree);
+            dataVisitor.expandOccursEntries();
 
             ProcedureDivisionVisitor procedureVisitor = new ProcedureDivisionVisitor(dataVisitor);
             procedureVisitor.visit(tree);
