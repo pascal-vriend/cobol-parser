@@ -1,0 +1,22 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AlterTest.
+
+       PROCEDURE DIVISION.
+       MAIN.
+           ALTER Jump TO PROCEED TO Target1.
+           PERFORM Jump.
+
+       Jump.
+           GO TO Dummy.
+
+       Dummy.
+           DISPLAY "Should not be printed.".
+
+       Target1.
+           DISPLAY "Target1 reached.".
+           ALTER jump TO PROCEED TO Target2.
+           PERFORM Jump.
+
+       Target2.
+           DISPLAY "Target2 reached.".
+           STOP.
