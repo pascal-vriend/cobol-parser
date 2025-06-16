@@ -200,9 +200,10 @@ booleanFactor
     ;
 
 relation
-    : atomic boolRelOp BOOLEAN_LITERAL
-    | atomic relOp atomic
-    |
+    : atomic relOp atomic                        #FullRelationalExpr
+    | relOp atomic                               #LeftOmittedExpr
+    | atomic boolRelOp BOOLEAN_LITERAL           #BooleanRelExpr
+    | atomic                                     #RightOmittedExpr
     ;
 
 boolRelOp

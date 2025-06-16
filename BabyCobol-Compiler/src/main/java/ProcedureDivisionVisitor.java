@@ -27,7 +27,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final Map<String, List<BabyCobolParser.StatementContext>> loopBodies = new HashMap<>();
     private final Map<String, List<LoopCounter>> loopCounters = new HashMap<>();
     private final Map<String, List<LoopCondition>> loopConditions = new HashMap<>();
-
     private final Scanner scanner = new Scanner(System.in);
 
     public ProcedureDivisionVisitor(DataDivisionVisitor dataModel) {
@@ -1244,8 +1243,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
 
     //----------- boolean logic ---------------------
+    private BabyCobolParser.AtomicContext lastAtomicLeft = null;
+    private String lastRelOp = null;
 
-    private boolean evaluateBooleanExpr(BabyCobolParser.BooleanExprContext ctx) {
+    public boolean evaluateBooleanExpr(BabyCobolParser.BooleanExprContext ctx) {
         if (ctx instanceof BabyCobolParser.AndExprContext andCtx) {
             return evaluateBooleanExpr(andCtx.booleanExpr()) && evaluateBooleanTerm(andCtx.booleanTerm());
         }
@@ -1258,7 +1259,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         throw new RuntimeException("Unsupported boolean expression: " + ctx.getText());
     }
 
-    private boolean evaluateBooleanTerm(BabyCobolParser.BooleanTermContext ctx) {
+    public boolean evaluateBooleanTerm(BabyCobolParser.BooleanTermContext ctx) {
         if (ctx instanceof BabyCobolParser.NotExprContext notCtx) {
             return !evaluateBooleanFactor(notCtx.booleanFactor());
         }
@@ -1268,7 +1269,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         throw new RuntimeException("Unsupported boolean term: " + ctx.getText());
     }
 
-    private boolean evaluateBooleanFactor(BabyCobolParser.BooleanFactorContext ctx) {
+    public boolean evaluateBooleanFactor(BabyCobolParser.BooleanFactorContext ctx) {
         if (ctx instanceof BabyCobolParser.LiteralConditionContext lit) {
             return Boolean.parseBoolean(lit.BOOLEAN_LITERAL().getText().toLowerCase());
         }
@@ -1289,69 +1290,88 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         throw new RuntimeException("Unsupported boolean factor: " + ctx.getText());
     }
 
-    private boolean evaluateRelation(BabyCobolParser.RelationContext ctx) {
-        if (ctx.boolRelOp() != null) {
-            String left = resolveAtomicToString(ctx.atomic(0));
-            String right = ctx.BOOLEAN_LITERAL().getText();
+    public boolean evaluateRelation(BabyCobolParser.RelationContext ctx) {
+        if (ctx instanceof BabyCobolParser.BooleanRelExprContext boolCtx) {
+            String left = resolveAtomicToString(boolCtx.atomic());
+            String right = boolCtx.BOOLEAN_LITERAL().getText();
+            lastAtomicLeft = boolCtx.atomic(); // store for reuse
 
-            return switch (ctx.boolRelOp().getText().toUpperCase()) {
-                case "=" -> left.equalsIgnoreCase(right);
-                case "<>" -> !left.equalsIgnoreCase(right);
-                default -> throw new RuntimeException("Unsupported boolRelOp: " + ctx.boolRelOp().getText());
+            return switch (boolCtx.boolRelOp().getText().toUpperCase()) {
+                case "=", "==", "EQ" -> left.equalsIgnoreCase(right);
+                case "<>", "NEQ" -> !left.equalsIgnoreCase(right);
+                default -> throw new RuntimeException("Unsupported boolRelOp: " + boolCtx.boolRelOp().getText());
             };
         }
 
-        if (ctx.relOp() != null) {
+        if (ctx instanceof BabyCobolParser.FullRelationalExprContext fullCtx) {
+            lastAtomicLeft = fullCtx.atomic(0);
+            lastRelOp = fullCtx.relOp().getText();
 
-            // Try to resolve left side to a variable
-            DataEntry leftEntry = dataModel.resolveEntry(ctx.atomic(0).qualifiedName());
-            if (leftEntry != null) {
-                String picture = leftEntry.getPicture();
-                boolean isNumeric = PictureValidator.isNumericPicture(picture);
+            return evaluateRelOp(lastAtomicLeft, lastRelOp, fullCtx.atomic(1));
+        }
 
-                if (isNumeric) {
-                    int left = resolveAtomicToInt(ctx.atomic(0));
-                    int right = resolveAtomicToInt(ctx.atomic(1));
-                    return switch (ctx.relOp().getText()) {
-                        case "=" -> left == right;
-                        case "<>" -> left != right;
-                        case "<" -> left < right;
-                        case ">" -> left > right;
-                        case "<=" -> left <= right;
-                        case ">=" -> left >= right;
-                        default -> throw new RuntimeException("Unsupported relOp: " + ctx.relOp().getText());
-                    };
-                } else {
-                    // String comparison
-                    String leftVal = resolveAtomicToString(ctx.atomic(0));
-                    String rightVal = resolveAtomicToString(ctx.atomic(1));
-                    return switch (ctx.relOp().getText()) {
-                        case "=" -> leftVal.equals(rightVal);
-                        case "<>" -> !leftVal.equals(rightVal);
-                        case "<" -> leftVal.compareTo(rightVal) < 0;
-                        case ">" -> leftVal.compareTo(rightVal) > 0;
-                        case "<=" -> leftVal.compareTo(rightVal) <= 0;
-                        case ">=" -> leftVal.compareTo(rightVal) >= 0;
-                        default -> throw new RuntimeException("Unsupported relOp: " + ctx.relOp().getText());
-                    };
-                }
+        if (ctx instanceof BabyCobolParser.LeftOmittedExprContext omittedCtx) {
+            if (lastAtomicLeft == null) {
+                throw new RuntimeException("Left-hand operand is omitted, but no previous operand exists");
             }
+            lastRelOp = omittedCtx.relOp().getText(); // store operator
 
-            // If no variable on left, fall back to numeric comparison
-            int left = resolveAtomicToInt(ctx.atomic(0));
-            int right = resolveAtomicToInt(ctx.atomic(1));
-            return switch (ctx.relOp().getText()) {
-                case "=" -> left == right;
-                case "<>" -> left != right;
-                case "<" -> left < right;
-                case ">" -> left > right;
-                case "<=" -> left <= right;
-                case ">=" -> left >= right;
-                default -> throw new RuntimeException("Unsupported relOp: " + ctx.relOp().getText());
-            };
+            return evaluateRelOp(lastAtomicLeft, lastRelOp, omittedCtx.atomic());
         }
+
+        if (ctx instanceof BabyCobolParser.RightOmittedExprContext omittedCtx) {
+            if (lastAtomicLeft == null || lastRelOp == null) {
+                throw new RuntimeException("Fully contracted relation lacks context (missing previous operand/operator)");
+            }
+            return evaluateRelOp(lastAtomicLeft, lastRelOp, omittedCtx.atomic());
+        }
+
 
         throw new RuntimeException("Invalid relation expression: " + ctx.getText());
     }
 
+    private boolean evaluateRelOp(BabyCobolParser.AtomicContext leftAtomic,
+                                  String op,
+                                  BabyCobolParser.AtomicContext rightAtomic) {
+        DataEntry leftEntry = dataModel.resolveEntry(leftAtomic.qualifiedName());
+        boolean isNumeric = false;
+
+        if (leftEntry != null) {
+            isNumeric = PictureValidator.isNumericPicture(leftEntry.getPicture());
+        }
+
+        if (isNumeric) {
+            int left = resolveAtomicToInt(leftAtomic);
+            int right = resolveAtomicToInt(rightAtomic);
+            return compareInts(left, right, op);
+        } else {
+            String leftVal = resolveAtomicToString(leftAtomic);
+            String rightVal = resolveAtomicToString(rightAtomic);
+            return compareStrings(leftVal, rightVal, op);
+        }
+    }
+
+    private boolean compareInts(int left, int right, String op) {
+        return switch (op.toUpperCase()) {
+            case "=", "==", "EQ" -> left == right;
+            case "<>", "NEQ" -> left != right;
+            case "<", "LT" -> left < right;
+            case ">", "GT" -> left > right;
+            case "<=", "LTE" -> left <= right;
+            case ">=", "GTE" -> left >= right;
+            default -> throw new RuntimeException("Unsupported relOp: " + op);
+        };
+    }
+
+    private boolean compareStrings(String left, String right, String op) {
+        return switch (op.toUpperCase()) {
+            case "=", "==", "EQ" -> left.equals(right);
+            case "<>", "NEQ" -> !left.equals(right);
+            case "<", "LT" -> left.compareTo(right) < 0;
+            case ">", "GT" -> left.compareTo(right) > 0;
+            case "<=", "LTE" -> left.compareTo(right) <= 0;
+            case ">=", "GTE" -> left.compareTo(right) >= 0;
+            default -> throw new RuntimeException("Unsupported relOp: " + op);
+        };
+    }
 }

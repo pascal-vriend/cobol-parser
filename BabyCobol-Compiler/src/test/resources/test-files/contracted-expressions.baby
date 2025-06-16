@@ -1,0 +1,51 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. contracted-test.
+
+       DATA DIVISION.
+       01 A PICTURE IS 9(1).
+       01 B PICTURE IS 9(1).
+       01 X PICTURE IS 9(2).
+
+       PROCEDURE DIVISION.
+           MOVE 0 TO A
+           MOVE 0 TO B
+
+           LOOP
+               WHILE A = 0 OR 1
+               DISPLAY "A=" A
+               ADD 1 TO A
+
+               LOOP
+                   WHILE B >= 0 AND < 3
+                   DISPLAY "  B=" B
+                   ADD 1 TO B
+               END
+
+               MOVE 0 TO B
+           END.
+      * Some very long contracted expressions:
+          MOVE 50 TO X
+
+          IF X > 10 AND < 20 OR > 30 AND < 40 OR > 45 AND
+      -   < 60 OR = 75 OR 80 OR > 90 AND < 95
+              THEN DISPLAY "Condition passed!"
+          ELSE
+              DISPLAY "Condition failed.".
+
+          MOVE 15 TO X
+
+          IF X > 10 AND < 20 OR > 30 AND < 40 OR > 45 AND
+      -    < 60 OR = 75 OR 80 OR > 90 AND < 95
+              THEN DISPLAY "Second test passed!"
+          ELSE
+              DISPLAY "Second test failed."
+          END
+          MOVE 88 TO X
+
+          IF X > 10 AND < 20 OR > 30 AND < 40 OR > 45 AND
+      -   < 60 OR = 75 OR 80 OR > 90 AND < 95
+              THEN DISPLAY "Third test passed!"
+          ELSE
+              DISPLAY "Third test failed (which was expected)"
+          END.
+          DISPLAY "Done with contracted expression test.".
