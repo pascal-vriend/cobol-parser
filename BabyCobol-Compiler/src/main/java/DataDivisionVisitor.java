@@ -3,9 +3,10 @@ import java.util.stream.Collectors;
 import model.DataEntry;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+
 public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
-    private List<DataEntry> dataEntries = new ArrayList<>();
-    private Deque<DataEntry> parentStack = new ArrayDeque<>();
+    private final List<DataEntry> dataEntries = new ArrayList<>();
+    private final Deque<DataEntry> parentStack = new ArrayDeque<>();
     private int baseLevel = -1;
 
     @Override
@@ -40,42 +41,53 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 for (DataEntry child : referenced.children) {
                     DataEntry copiedChild = deepCopy(child);
                     copiedChild.parent = entry;
+                    copiedChild.occurs = 1;
                     entry.children.add(copiedChild);
                 }
             }
         }
 
-        // handle arrays
+        // Handle OCCURS clause
         if (ctx.recordClause() != null && ctx.recordClause().OCCURS() != null) {
             entry.occurs = Integer.parseInt(ctx.recordClause().NUMBER().getText());
         }
 
+        // Unwind parent stack to find appropriate parent
         while (!parentStack.isEmpty() && parentStack.peek().level >= level) {
             parentStack.pop();
         }
 
-        if (!parentStack.isEmpty()) {
-            DataEntry parent = parentStack.peek();
-            entry.parent = parent;
+        DataEntry parent = parentStack.isEmpty() ? null : parentStack.peek();
 
-            if (parent.occurs > 1) {
-                for (int i = 0; i < parent.occurs; i++) {
-                    DataEntry instance = deepCopy(entry);
-                    //TODO maybe make entries in array unique, for example by adding a number after name.
-                    instance.name = entry.name;
-                    instance.parent = parent;
+        if (entry.occurs > 1) {
+            for (int i = 0; i < entry.occurs; i++) {
+                DataEntry instance = deepCopy(entry);
+                instance.name = entry.name + "(" + (i + 1) + ")" ;
+                instance.parent = parent;
+
+                if (parent != null) {
                     parent.children.add(instance);
+                } else {
+                    dataEntries.add(instance);
                 }
-            } else {
-                parent.children.add(entry);
+
+                // Push to stack so that children get assigned to the correct instance
+                parentStack.push(instance);
             }
+            return null; // Skip pushing original entry
         } else {
-            dataEntries.add(entry);
+            entry.parent = parent;
+            if (parent != null) {
+                parent.children.add(entry);
+            } else {
+                dataEntries.add(entry);
+            }
+            parentStack.push(entry);
         }
 
-        parentStack.push(entry);
         return null;
     }
+
 
 
 
