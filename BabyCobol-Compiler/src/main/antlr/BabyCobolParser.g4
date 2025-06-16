@@ -318,5 +318,9 @@ atomic
     ;
 
 qualifiedName
-    : ID (OF ID)*
+    : base=qualifiedPart (OF nested+=qualifiedPart)*
+    ;
+
+qualifiedPart
+    : id=ID index=INDEX?
     ;

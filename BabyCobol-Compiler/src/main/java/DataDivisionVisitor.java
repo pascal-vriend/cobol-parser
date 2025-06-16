@@ -59,23 +59,7 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
         DataEntry parent = parentStack.isEmpty() ? null : parentStack.peek();
 
-        if (entry.occurs > 1) {
-            for (int i = 0; i < entry.occurs; i++) {
-                DataEntry instance = deepCopy(entry);
-                instance.name = entry.name + "(" + (i + 1) + ")" ;
-                instance.parent = parent;
 
-                if (parent != null) {
-                    parent.children.add(instance);
-                } else {
-                    dataEntries.add(instance);
-                }
-
-                // Push to stack so that children get assigned to the correct instance
-                parentStack.push(instance);
-            }
-            return null; // Skip pushing original entry
-        } else {
             entry.parent = parent;
             if (parent != null) {
                 parent.children.add(entry);
@@ -83,55 +67,92 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 dataEntries.add(entry);
             }
             parentStack.push(entry);
-        }
+
 
         return null;
+    }
+
+
+    public void expandOccursEntries() {
+        List<DataEntry> expanded = new ArrayList<>();
+        for (DataEntry entry : dataEntries) {
+            expandEntry(entry, expanded, null);
+        }
+        dataEntries.clear();
+        dataEntries.addAll(expanded);
+    }
+
+    private void expandEntry(DataEntry entry, List<DataEntry> expanded, DataEntry parent) {
+        int occursCount = Math.max(entry.occurs, 1);
+
+        for (int i = 1; i <= occursCount; i++) {
+            DataEntry copy = deepCopy(entry);
+            copy.name = occursCount > 1 ? entry.name + "(" + i + ")" : entry.name;
+            copy.parent = parent;
+            copy.occurs = 1;
+            copy.children.clear(); // Ensure children will be freshly copied below
+
+            // Recursively expand children
+            for (DataEntry child : entry.children) {
+                expandEntry(child, copy.children, copy);
+            }
+
+            if (parent != null) {
+                parent.children.add(copy);
+            } else {
+                expanded.add(copy);
+            }
+        }
     }
 
 
 
 
     /**
-     * Resolves a qualified name, handling partial qualification.
+     * Resolves a qualified name, handling indexes and partial qualification.
      * This method searches globally across all top-level data entries.
      */
     public DataEntry resolveEntry(BabyCobolParser.QualifiedNameContext qualifiedNameCtx) {
         List<String> parts = new ArrayList<>();
-        for (TerminalNode id : qualifiedNameCtx.ID()) {
-            parts.add(id.getText().toUpperCase());
-        }
 
-        // First, try to find an exact match for the fully qualified path (if it has multiple parts)
-        if (parts.size() > 1) {
-            String fullPathForDataModelLookup = ProcedureDivisionVisitor.getQualifiedPath(qualifiedNameCtx);
-            DataEntry exactMatch = findEntryByFullQualifiedName(fullPathForDataModelLookup);
-            if (exactMatch != null) {
-                return exactMatch;
+        // Add the base part
+        String base = qualifiedNameCtx.base.id.getText().toUpperCase();
+        if (qualifiedNameCtx.base.index != null) {
+            base += qualifiedNameCtx.base.index.getText();  // includes parentheses
+        }
+        parts.add(base);
+
+        // Add nested parts
+        for (BabyCobolParser.QualifiedPartContext nested : qualifiedNameCtx.nested) {
+            String name = nested.id.getText().toUpperCase();
+            if (nested.index != null) {
+                name += nested.index.getText();
             }
+            parts.add(name);
         }
 
+        // Attempt fully qualified lookup
+        if (parts.size() > 1) {
+            String fullPath = String.join(" OF ", parts);
+            DataEntry exact = findEntryByFullQualifiedName(fullPath);
+            if (exact != null) return exact;
+        }
 
-        // Then try partial qualified names
+        // Fallback: partial match lookup
         List<DataEntry> matches = new ArrayList<>();
-        Collections.reverse(parts);
+        Collections.reverse(parts);  // match innermost name first
         for (DataEntry root : dataEntries) {
             findPartialMatches(root, parts, 0, matches, 0);
         }
 
-        if (matches.isEmpty()) {
-            return null;
-        }
+        if (matches.isEmpty()) return null;
+        if (matches.size() == 1) return matches.get(0);
 
-        if (matches.size() == 1) {
-            return matches.get(0);
-        }
-
-        // Multiple matches: handle ambiguity
         String matchedPaths = matches.stream()
                 .map(DataEntry::getQualifiedName)
                 .collect(Collectors.joining(", "));
-        throw new RuntimeException("Ambiguous entry: " + ProcedureDivisionVisitor.getQualifiedPath(qualifiedNameCtx)
-                                           + ". Potential matches: " + matchedPaths);
+        throw new RuntimeException("Ambiguous entry: " + String.join(" OF ", parts) +
+                                           ". Potential matches: " + matchedPaths);
     }
 
 

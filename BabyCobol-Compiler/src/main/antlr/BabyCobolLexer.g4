@@ -121,7 +121,7 @@ NUMBER   : [0-9]+;
 STRING   : '"' (~["\r\n])* '"' | '\'' (~['\r\n])* '\'';
 QUOTED_LITERAL : '===' .*? '===';
 
-
+INDEX    : LPAREN NUMBER RPAREN;
 
 // Whitespace handling
 WS       : [ \t\r\n]+ -> skip;  // Skip whitespace

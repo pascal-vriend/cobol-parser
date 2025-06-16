@@ -15,21 +15,15 @@ public class Main {
         String input = """
                        IDENTIFICATION DIVISION.
                        PROGRAM-ID. PictureDemo.
-                
+                       
                        DATA DIVISION.
-                       01 R PICTURE IS 9.
-                       01 RESULT PICTURE IS 9.
-                
-                
-                       PROCEDURE DIVISION.
-                       A.
-                           ACCEPT RESULT.
-                           ACCEPT R.
-                       B.
-                           DIVIDE 3 INTO 7 GIVING RESULT REMAINDER R.
-                           DISPLAY RESULT.
-                           DISPLAY R.
-                           STOP.
+                       01 A PICTURE IS 9(2) OCCURS 5 TIMES.
+                       01 B OCCURS 3 TIMES.
+                          03 C.
+                             05 D PICTURE IS 9(3).
+                             05 E PICTURE IS X(2).
+                          03 F.
+                             05 G PICTURE IS A(4).
                 """;
 
         //Preprocessing
@@ -47,6 +41,7 @@ public class Main {
 
         DataDivisionVisitor dataVisitor = new DataDivisionVisitor();
         dataVisitor.visit(tree);
+        dataVisitor.expandOccursEntries();
         System.out.println("Parsed Data Division Entries:");
         dataVisitor.printDataEntries();
         System.out.println(tree.toStringTree(parser));

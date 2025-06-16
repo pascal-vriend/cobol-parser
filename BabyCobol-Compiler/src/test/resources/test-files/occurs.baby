@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PictureDemo.
+
+       DATA DIVISION.
+       01 A PICTURE IS 9(2) OCCURS 5 TIMES.
+       01 B OCCURS 3 TIMES.
+          03 C.
+             05 D PICTURE IS 9(3).
+             05 E PICTURE IS X(2).
+          03 F.
+             05 G PICTURE IS A(4).
+       01 H LIKE A.
+
+       PROCEDURE DIVISION.
+            MOVE 100 TO D OF B(3).
+            DISPLAY D OF B(3).

@@ -1152,12 +1152,23 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
      * returns the full qualified path of an entry.
      */
     public static String getQualifiedPath(BabyCobolParser.QualifiedNameContext ctx) {
-        List<TerminalNode> ids = ctx.ID();
-        List<String> pathParts = new ArrayList<>();
-        for (int i = 0; i < ids.size(); i++) {
-            pathParts.add(ids.get(i).getText().toUpperCase());
+        List<String> path = new ArrayList<>();
+
+        String base = ctx.base.id.getText().toUpperCase();
+        if (ctx.base.index != null) {
+            base += ctx.base.index.getText();
         }
-        return String.join(" OF ", pathParts);
+        path.add(base);
+
+        for (BabyCobolParser.QualifiedPartContext nested : ctx.nested) {
+            String name = nested.id.getText().toUpperCase();
+            if (nested.index != null) {
+                name += nested.index.getText();
+            }
+            path.add(name);
+        }
+
+        return String.join(" OF ", path);
     }
 
 

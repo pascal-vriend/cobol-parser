@@ -46,6 +46,7 @@ public class fileTests {
 
                         DataDivisionVisitor dataVisitor = new DataDivisionVisitor();
                         dataVisitor.visit(tree);
+                        dataVisitor.expandOccursEntries();
                         System.out.println("parsed data entries:");
                         dataVisitor.printDataEntries();
 
