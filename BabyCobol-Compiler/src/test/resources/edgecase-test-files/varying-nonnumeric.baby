@@ -5,9 +5,13 @@
        01 TEXTFIELD PICTURE IS X(4).
        PROCEDURE DIVISION.
        MAIN.
+           SIGNAL ERROR-HANDLER ON ERROR
            LOOP
                VARYING TEXTFIELD FROM 1 TO 5
                DISPLAY TEXTFIELD
            END
 
+           STOP.
+       ERROR-HANDLER.
+           DISPLAY "An error occurred: varying entry has non-numeric picture."
            STOP.

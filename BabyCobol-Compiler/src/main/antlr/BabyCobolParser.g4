@@ -234,7 +234,7 @@ performStatement
     ;
 
 callStatement
-    : CALL STRING usingClause?
+    : CALL (ID OF)? STRING usingClause?
     ;
 
 signalStatement

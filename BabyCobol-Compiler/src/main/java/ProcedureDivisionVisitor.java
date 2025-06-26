@@ -75,11 +75,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         System.out.println("output of program:");
         String entryPoint = paragraphOrder.get(0);
         try {
-            execute(entryPoint);
+            execute(entryPoint, true);
         } catch (RuntimeException ex){
             if (activeSignalTarget.isPresent()) {
                 callStack.clear(); // abandon all control flow
-                execute(activeSignalTarget.get()); // re-enter execution from signal point
+                execute(activeSignalTarget.get(), true); // re-enter execution from signal point
             } else {
                 throw ex; // terminate normally
             }
@@ -87,10 +87,18 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         System.out.println("end of program");
     }
 
-    public void execute(String startParagraph) {
+    public void runSingleParagraph(String paragraphName){
+        if (!paragraphBodies.containsKey(paragraphName)) {
+            throw new RuntimeException("CALL failed: paragraph '" + paragraphName + "' not found in callee.");
+        }
+        callStack.clear(); // Clear stack so only the
+        execute(paragraphName, false);
+    }
+
+    public void execute(String startParagraph, boolean fallThrough) {
         List<String> singleParagraphRange = List.of(startParagraph);
         callStack.push(new ExecutionFrame(startParagraph, 0, false,
-                                          new LinkedHashSet<>(singleParagraphRange), 1, 0, 0, true));
+                                          new LinkedHashSet<>(singleParagraphRange), 1, 0, 0, fallThrough));
 
         callStackLoop:
         while (!callStack.isEmpty()) {
@@ -142,7 +150,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                 if (stmt.loopStatement() != null) {
                     callStack.push(new ExecutionFrame(currentParagraph, index + 1, frame.returnAfter,
-                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, true));
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, fallThrough));
                     handleLoop(stmt.loopStatement());
                     finishedParagraph = false;
                     break;
@@ -150,7 +158,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                 if (stmt.performStatement() != null) {
                     callStack.push(new ExecutionFrame(currentParagraph, index + 1, frame.returnAfter,
-                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, true));
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, fallThrough));
                     handlePerform(stmt.performStatement());
                     finishedParagraph = false;
                     break;
@@ -171,7 +179,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     if (frame.range != null && !frame.range.contains(target)) {
                         // go to outside of perform range
                         callStack.clear();
-                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, true));
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, fallThrough));
                     } else if (frame.range != null) {
                         // go to inside of perform range
                         callStack.push(new ExecutionFrame(
@@ -228,7 +236,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 }
 
                 if (!done) {
-                    callStack.push(new ExecutionFrame(loopId, 0, true,
+                    callStack.push(new ExecutionFrame(loopId, 0, fallThrough,
                                                       new LinkedHashSet<>(List.of(loopId)), Integer.MAX_VALUE, 0, 0, false));
                 } else {
                     loopBodies.remove(loopId);
@@ -242,7 +250,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 if (currentIndex >= 0 && currentIndex + 1 < paragraphOrder.size()) {
                     String nextParagraph = paragraphOrder.get(currentIndex + 1);
                     callStack.push(new ExecutionFrame(nextParagraph, 0, false,
-                                                      new LinkedHashSet<>(List.of(nextParagraph)), 1, 0, 0, true));
+                                                      new LinkedHashSet<>(List.of(nextParagraph)), 1, 0, 0, fallThrough));
                 }
             }
         }
@@ -541,8 +549,12 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     //TODO fix picture for binding entry
     @Override
     public Void visitCallStatement(BabyCobolParser.CallStatementContext ctx) {
-        String pathString = ctx.STRING().getText().replace("\"", "");
-        System.out.println("CALLing program from file: " + pathString);
+        String paragraphName = null;
+        if (ctx.ID() != null) {
+            paragraphName = ctx.ID().getText();
+        }
+
+        String pathString = ctx.STRING().getText().replace("\"", "");;
 
         ProcedureDivisionVisitor calleeProcedureVisitor = BabyCobolRunner.runBabyCobolProgram(pathString, "call-files");
         if (calleeProcedureVisitor == null) {
@@ -620,7 +632,11 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
 
         calleeProcedureVisitor.setParameterBindings(bindings);
-        calleeProcedureVisitor.runMain();
+        if (paragraphName != null) {
+            calleeProcedureVisitor.runSingleParagraph(paragraphName);
+        } else {
+            calleeProcedureVisitor.runMain();
+        }
 
         return null;
     }

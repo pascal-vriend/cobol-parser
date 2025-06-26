@@ -14,7 +14,7 @@ public class BabyCobolRunner {
             ClassLoader classLoader = BabyCobolRunner.class.getClassLoader();
             URL resource = classLoader.getResource(directory + "/" + fileName);
             if (resource == null) {
-                throw new RuntimeException("Could not find resource: " + directory + fileName);
+                throw new RuntimeException("Could not find resource: " + directory + "/" + fileName);
             }
 
             Path path = Paths.get(resource.toURI());

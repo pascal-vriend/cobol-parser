@@ -7,8 +7,7 @@
        MAIN.
            MOVE 0 TO I.
            LOOP
-               VARYING I FROM 1 BY 1
+               VARYING I FROM 1 BY 1 TO 20
                DISPLAY I
-               UNTIL I = 20
            END.
            STOP.

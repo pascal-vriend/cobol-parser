@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. mathlib-test.
+
+       DATA DIVISION.
+       01 ARG PICTURE IS 9(2).
+
+       PROCEDURE DIVISION.
+
+       MAIN.
+           MOVE 49 TO ARG.
+           CALL SQUARE OF "math-lib.baby" USING BY REFERENCE ARG.
+           CALL FIBONACCI OF "math-lib.baby" USING BY REFERENCE ARG.
+           CALL SQUAREROOT OF "math-lib.baby" USING BY REFERENCE ARG.
+           DISPLAY "Test complete.".
+           STOP.
