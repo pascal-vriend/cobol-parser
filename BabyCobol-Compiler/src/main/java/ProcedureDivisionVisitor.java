@@ -3,15 +3,12 @@ import runtime.ArgumentBinding;
 import runtime.CallSignatureEntry;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import model.DataEntry;
 import model.PictureValidator;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
-import org.antlr.v4.runtime.tree.TerminalNode;
 import runtime.ExecutionFrame;
 
 
@@ -544,7 +541,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         String pathString = ctx.STRING().getText().replace("\"", "");
         System.out.println("CALLing program from file: " + pathString);
 
-        ProcedureDivisionVisitor calleeProcedureVisitor = BabyCobolRunner.runBabyCobolProgram(pathString);
+        ProcedureDivisionVisitor calleeProcedureVisitor = BabyCobolRunner.runBabyCobolProgram(pathString, "call-files");
         if (calleeProcedureVisitor == null) {
             System.err.println("Could not load callee program.");
             return null;

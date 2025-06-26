@@ -9,12 +9,12 @@ import java.util.stream.Stream;
 
 public class BabyCobolRunner {
 
-    public static ProcedureDivisionVisitor runBabyCobolProgram(String fileName) {
+    public static ProcedureDivisionVisitor runBabyCobolProgram(String fileName, String directory) {
         try {
             ClassLoader classLoader = BabyCobolRunner.class.getClassLoader();
-            URL resource = classLoader.getResource("call-files/" + fileName);
+            URL resource = classLoader.getResource(directory + "/" + fileName);
             if (resource == null) {
-                throw new RuntimeException("Could not find resource: call-files/" + fileName);
+                throw new RuntimeException("Could not find resource: " + directory + fileName);
             }
 
             Path path = Paths.get(resource.toURI());
@@ -29,6 +29,10 @@ public class BabyCobolRunner {
             parser.addErrorListener(VerboseErrorListener.INSTANCE);
 
             BabyCobolParser.ProgramContext tree = parser.program();
+
+            DanglingElseChecker checker = new DanglingElseChecker();
+            checker.visit(tree);
+            checker.checkDanglingElse();
 
             IdentificationDivisionVisitor idVisitor = new IdentificationDivisionVisitor();
             idVisitor.visit(tree);

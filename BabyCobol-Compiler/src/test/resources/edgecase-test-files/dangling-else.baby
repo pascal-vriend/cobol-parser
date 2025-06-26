@@ -1,0 +1,24 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. dangling-else-test.
+
+       DATA DIVISION.
+       01 A PICTURE IS 9(1).
+       01 B PICTURE IS 9(1).
+       01 C PICTURE IS 9(1).
+
+       PROCEDURE DIVISION.
+       MAIN.
+           MOVE 1 TO A
+           MOVE 0 TO B
+           MOVE 0 TO C
+
+           IF A = 1
+               THEN
+               DISPLAY "statement1"
+               DISPLAY "statement2"
+               IF B = 1
+                    THEN MOVE 9 TO C
+               ELSE MOVE 5 TO C
+           END
+
+           DISPLAY "C=" C.
