@@ -6,7 +6,14 @@
 
        PROCEDURE DIVISION.
        MAIN.
+           SIGNAL ERROR-HANDLER ON ERROR.
            GO TO TARGET.
+
        FINAL.
            DISPLAY "Program ended.".
+           STOP.
+
+       ERROR-HANDLER.
+           DISPLAY "An error occurred: uninitialized or invalid
+      -    GO TO target.".
            STOP.

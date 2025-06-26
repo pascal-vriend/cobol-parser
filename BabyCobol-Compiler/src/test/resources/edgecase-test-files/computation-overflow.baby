@@ -7,8 +7,13 @@
 
        PROCEDURE DIVISION.
        TEST.
+           SIGNAL ERROR-HANDLER ON ERROR.
            MOVE 999 TO BIG-NUM.
            MULTIPLY 100 BY BIG-NUM.
            DISPLAY "Result: " RESULT.
            DIVIDE RESULT INTO 0.
+           STOP.
+
+       ERROR-HANDLER.
+           DISPLAY "An error occurred: a computation overflow happened."
            STOP.

@@ -3,8 +3,15 @@
 
        PROCEDURE DIVISION.
        START.
+           SIGNAL ERROR-HANDLER ON ERROR.
            ALTER MISSING-PARAGRAPH TO PROCEED TO TEST.
            PERFORM MISSING-PARAGRAPH.
+
        TEST.
            DISPLAY "Executed Test".
+           STOP.
+
+       ERROR-HANDLER.
+           DISPLAY "An error occurred: unknown paragraph or
+      -    invalid ALTER".
            STOP.

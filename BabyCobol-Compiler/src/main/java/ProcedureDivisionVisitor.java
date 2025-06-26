@@ -298,7 +298,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         for (var elem : loopStmt.loopElement()) {
             if (elem.varying() != null) {
                 DataEntry entry = dataModel.resolveEntry(elem.varying().qualifiedName());
-                if (entry == null) continue;
+                if (entry == null ) continue;
+                if (!PictureValidator.isNumericPicture(entry.getPicture())){
+                    throw new RuntimeException("Varying entry is not numeric.");
+                }
 
                 int from = 1;
                 int to = Integer.parseInt(resolveMoveValue("HIGH-VALUES", entry.getPicture()));
@@ -308,7 +311,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     if (clause.from() != null)
                         from = resolveAtomicToInt(clause.from().atomic());
                     else if (clause.to() != null)
-                        to = resolveAtomicToInt(clause.to().atomic());
+                        to = Math.min(resolveAtomicToInt(clause.to().atomic()), to);
                     else if (clause.by() != null)
                         by = resolveAtomicToInt(clause.by().atomic());
                 }
