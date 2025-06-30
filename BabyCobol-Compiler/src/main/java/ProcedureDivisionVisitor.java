@@ -25,6 +25,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private final Map<String, List<LoopCounter>> loopCounters = new HashMap<>();
     private final Map<String, List<LoopCondition>> loopConditions = new HashMap<>();
     private final Scanner scanner = new Scanner(System.in);
+    public Map<String, List<BabyCobolParser.SentenceContext>> paragraphSentences = new HashMap<>();
+
 
     public ProcedureDivisionVisitor(DataDivisionVisitor dataModel) {
         this.dataModel = dataModel;
@@ -197,6 +199,54 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 if (stmt.stopStatement() != null) {
                     return;
                 }
+
+                if (stmt.nextSentenceStatement() != null) {
+                    List<BabyCobolParser.SentenceContext> sentences = paragraphSentences.get(currentParagraph);
+
+                    if (sentences != null) {
+                        int currentSentenceIndex = getSentenceIndexForStatement(stmt, sentences);
+
+                        if (currentSentenceIndex >= 0 && currentSentenceIndex + 1 < sentences.size()) {
+                            BabyCobolParser.SentenceContext nextSentence = sentences.get(currentSentenceIndex + 1);
+                            List<BabyCobolParser.StatementContext> nextStmts = nextSentence.statement();
+                            System.out.println("next statments: " + nextStmts);
+
+                            if (!nextStmts.isEmpty()) {
+                                if (loopBodies.containsKey(currentParagraph)) {
+                                    loopBodies.remove(currentParagraph);
+                                    loopConditions.remove(currentParagraph);
+                                    loopCounters.remove(currentParagraph);
+                                    callStack.removeIf(f -> f.paragraph.equals(currentParagraph));
+                                }
+
+                                Integer nextIndex = paragraphBodies.get(currentParagraph) != null
+                                        ? paragraphBodies.get(currentParagraph).indexOf(nextStmts.get(0))
+                                        : null;
+
+                                if (nextIndex != null && nextIndex >= 0) {
+                                    callStack.push(new ExecutionFrame(
+                                            currentParagraph,
+                                            nextIndex,
+                                            frame.returnAfter,
+                                            frame.range,
+                                            frame.executionCount,
+                                            frame.executionIndex,
+                                            frame.rangeIndex,
+                                            fallThrough
+                                    ));
+                                    finishedParagraph = false;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    // If no next sentence or any issue, just continue (no-op)
+                    index++;
+                    continue;
+                }
+
+
                 visit(stmt);
                 index++;
             }
@@ -254,6 +304,18 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 }
             }
         }
+    }
+
+    private int getSentenceIndexForStatement(
+            BabyCobolParser.StatementContext stmt,
+            List<BabyCobolParser.SentenceContext> sentences
+    ) {
+        for (int i = 0; i < sentences.size(); i++) {
+            if (sentences.get(i).statement().contains(stmt)) {
+                return i;
+            }
+        }
+        return -1; // should not happen unless malformed AST
     }
 
 
@@ -430,6 +492,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         return null;
     }
 
+
     /**
      * Visits a paragraph. It adds a paragraph to the order and puts all sentences in a hashmap.
      * It also adds the paragraph to an alterableJump map if it contains only once sentence which is
@@ -443,13 +506,15 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             System.err.println("using only the first occurrence of " + name);
             return null;
         }
-        paragraphOrder.add(name);
-        List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
 
+        paragraphOrder.add(name);
+
+        List<BabyCobolParser.StatementContext> statements = new ArrayList<>();
         for (BabyCobolParser.SentenceContext sentence : ctx.sentence()) {
             statements.addAll(sentence.statement());
         }
         paragraphBodies.put(name, statements);
+        paragraphSentences.put(name, ctx.sentence());
 
         // Check if this paragraph is alterable
         if (ctx.sentence().size() == 1 && statements.size() == 1) {
@@ -459,6 +524,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 alterableJumps.put(name, new AtomicReference<>(originalTarget));
             }
         }
+
         return null;
     }
 

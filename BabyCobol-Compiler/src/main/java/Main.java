@@ -17,13 +17,29 @@ public class Main {
                        PROGRAM-ID. PictureDemo.
                        
                        DATA DIVISION.
-                       01 A PICTURE IS 9(2) OCCURS 5 TIMES.
-                       01 B OCCURS 3 TIMES.
-                          03 C.
-                             05 D PICTURE IS 9(3).
-                             05 E PICTURE IS X(2).
-                          03 F.
-                             05 G PICTURE IS A(4).
+                       01 X PICTURE IS 9.
+                             
+                       PROCEDURE DIVISION.
+                       PARA-FIRST.
+                           ACCEPT X.
+                           DISPLAY "Before condition check.".
+                           IF X > 5 THEN
+                               NEXT SENTENCE
+                           END
+                           DISPLAY "This only shows if X <= 5.".
+                           DISPLAY "This always shows.".
+                
+                       PARA-SECOND.
+                           DISPLAY "Second paragraph begins.".
+                           NEXT SENTENCE
+                           DISPLAY "Dead code. This will not be executed.".
+                           NEXT SENTENCE.
+                           DISPLAY "More dead code.".
+                           
+                           
+                
+                       PARA-THIRD.
+                           DISPLAY "Third paragraph reached.".
                 """;
 
         //Preprocessing
