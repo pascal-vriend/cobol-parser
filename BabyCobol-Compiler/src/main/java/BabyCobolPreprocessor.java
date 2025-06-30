@@ -64,7 +64,7 @@ public class BabyCobolPreprocessor {
                 "DATE-WRITTEN.", "DATE-COMPILED.", "SECURITY.", "PICTURE", "COPY"
         );
 
-        System.out.println("preprocessed lines:");
+        //System.out.println("preprocessed lines:");
         StringBuilder logicalLine = new StringBuilder();
 
         for (BabyCobolLine cl : cobolLines) {
@@ -77,7 +77,7 @@ public class BabyCobolPreprocessor {
             } else {
                 if (!logicalLine.isEmpty()) {
                     String fullLine = logicalLine.toString();
-                    System.out.println(fullLine);
+                    //System.out.println(fullLine);
                     processFullLine(fullLine, result, sensitiveClauses);
                     logicalLine.setLength(0);
                 }
@@ -88,7 +88,7 @@ public class BabyCobolPreprocessor {
         // Flush the final line
         if (!logicalLine.isEmpty()) {
             String fullLine = logicalLine.toString();
-            System.out.println(fullLine);
+            //System.out.println(fullLine);
             processFullLine(fullLine, result, sensitiveClauses);
         }
 

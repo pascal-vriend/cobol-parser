@@ -7,6 +7,7 @@ import java.util.*;
 public class DataEntry {
     public String name;
     public int level;
+    public boolean isReadOnly;
     public boolean isField;
     public String picture; // Representation string
     public String like;
@@ -121,6 +122,9 @@ public class DataEntry {
     }
 
     public void setValue(String value) {
+        if (isReadOnly){
+            return;
+        }
         if (reference != null) {
             reference.setValue(value);
         } else {

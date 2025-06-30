@@ -1,0 +1,14 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TEST-CALL-BY-REFERENCE.
+       DATA DIVISION.
+       01 Y PICTURE IS 9.
+       PROCEDURE DIVISION.
+           MOVE 3 TO Y.
+           DISPLAY "value of y before call: " Y.
+           CALL "change-ref.baby"
+      -        USING BY REFERENCE Y.
+           DISPLAY "value of y after call: " Y.
+           IF Y != 7
+              THEN DISPLAY "value of Y was not propagated
+      -       back to caller".
+           STOP.

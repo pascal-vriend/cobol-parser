@@ -1,0 +1,13 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CALLEE-EXPECTS-3.
+       DATA DIVISION.
+       01 A PICTURE IS 9.
+       01 B PICTURE IS 9.
+       01 C PICTURE IS 9.
+       PROCEDURE DIVISION USING
+      -    BY REFERENCE A
+      -    BY CONTENT B
+      -    BY VALUE C.
+           DISPLAY "Should not reach here.".
+           DISPLAY "Missing USING parameter should have errored".
+           STOP.

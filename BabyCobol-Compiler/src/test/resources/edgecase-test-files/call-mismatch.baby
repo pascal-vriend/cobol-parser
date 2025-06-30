@@ -1,0 +1,17 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CALL-MISMATCH.
+       DATA DIVISION.
+       01 DUMMY-REF PICTURE IS 9.
+       01 DUMMY-CONTENT PICTURE IS 9.
+       PROCEDURE DIVISION.
+       MAIN.
+      *    SIGNAL ON_ERROR ON ERROR.
+           MOVE 1 TO DUMMY-REF.
+           MOVE 2 TO DUMMY-CONTENT.
+           CALL "callee-expects-3.baby"
+      -        USING BY REFERENCE DUMMY-REF
+      -              BY CONTENT DUMMY-CONTENT.
+           STOP.
+
+       ON_ERROR.
+           DISPLAY "Expected call mismatch error".

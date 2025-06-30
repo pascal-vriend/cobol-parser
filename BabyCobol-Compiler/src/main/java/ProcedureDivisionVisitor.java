@@ -398,6 +398,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             ArgumentBinding binding = bindings.get(i);
 
             //TODO check if this must support partial qualification.
+            //TODO validate picture/format of caller entry with callee entry
             DataEntry calleeEntry = dataModel.findEntryByFullQualifiedName(sig.variableName);
             if (calleeEntry == null) {
                 System.err.println("Missing callee parameter: " + sig.variableName);
@@ -408,10 +409,15 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 case BY_REFERENCE -> {
                     calleeEntry.setReference(binding.getCallerEntry());
                 }
-                case BY_CONTENT, BY_VALUE -> {
+                case BY_VALUE -> {
                     // Set callee copy from caller value
                     String val = binding.getResolvedValue();
                     calleeEntry.setValue(val);
+                }
+                case BY_CONTENT -> {
+                    String val = binding.getResolvedValue();
+                    calleeEntry.setValue(val);
+                    calleeEntry.isReadOnly = true;
                 }
             }
         }
@@ -694,7 +700,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
     /**
      * Visits an arithmetic statement. First checks what operation is used. Then it extracts operands
-     * and the target. It resolves the operands and executes the operation. It then assings the result
+     * and the target. It resolves the operands and executes the operation. It then assigns the result
      * to either the giving target or the TO target.
      */
 
@@ -1370,7 +1376,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private boolean compareInts(int left, int right, String op) {
         return switch (op.toUpperCase()) {
             case "=", "==", "EQ" -> left == right;
-            case "<>", "NEQ" -> left != right;
+            case "<>", "NEQ", "!=" -> left != right;
             case "<", "LT" -> left < right;
             case ">", "GT" -> left > right;
             case "<=", "LTE" -> left <= right;
@@ -1382,7 +1388,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     private boolean compareStrings(String left, String right, String op) {
         return switch (op.toUpperCase()) {
             case "=", "==", "EQ" -> left.equals(right);
-            case "<>", "NEQ" -> !left.equals(right);
+            case "<>", "NEQ", "!=" -> !left.equals(right);
             case "<", "LT" -> left.compareTo(right) < 0;
             case ">", "GT" -> left.compareTo(right) > 0;
             case "<=", "LTE" -> left.compareTo(right) <= 0;

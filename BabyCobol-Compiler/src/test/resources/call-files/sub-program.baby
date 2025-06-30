@@ -8,11 +8,16 @@
       - BY CONTENT CONTENT-ARG
       - BY VALUE VALUE-ARG.
        A.
+
            DISPLAY "Sub program starting".
            ADD 5 TO REF-ARG.
            ADD 5 TO CONTENT-ARG.
+           SIGNAL ILLEGAL-MOVE ON ERROR.
            ADD 5 TO VALUE-ARG.
+           SIGNAL OFF.
            DISPLAY "Inside sub:".
            DISPLAY "REF=" REF-ARG "
       -    CONTENT=" CONTENT-ARG " VALUE=" VALUE-ARG.
            STOP.
+      ILLEGAL-MOVE.
+          DISPLAY "Cannot modify an entry used by value".

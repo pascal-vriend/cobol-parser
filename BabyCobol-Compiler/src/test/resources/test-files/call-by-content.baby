@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CALL-BY-CONTENT.
+       DATA DIVISION.
+       01 X PICTURE IS 9.
+       PROCEDURE DIVISION.
+           MOVE 5 TO X.
+           DISPLAY "value of X before call: " X.
+           CALL "try-write-content.baby"
+      -        USING BY CONTENT X.
+           DISPLAY "value of X after call: " X.
+           IF X != 5
+              THEN DISPLAY "value was illegally altered".
+           STOP.
+
+

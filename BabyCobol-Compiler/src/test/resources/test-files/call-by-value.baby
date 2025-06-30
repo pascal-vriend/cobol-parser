@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TEST-CALL-BY-VALUE.
+       DATA DIVISION.
+       01 Z PICTURE IS 9.
+       PROCEDURE DIVISION.
+           MOVE 4 TO Z.
+           DISPLAY "value of Z before call: " Z.
+           CALL "try-write-value.baby"
+      -        USING BY VALUE Z.
+           DISPLAY "value of Z after call: " Z.
+           IF Z != 4
+              THEN SIGNAL ON-ERROR ON ERROR.
+           STOP.
+
+       ON-ERROR.
+           DISPLAY "BY VALUE incorrectly modified the caller".

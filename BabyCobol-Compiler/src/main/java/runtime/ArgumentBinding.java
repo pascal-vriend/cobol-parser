@@ -26,9 +26,4 @@ public class ArgumentBinding {
     public String getResolvedValue() {
         return callerEntry.getValue(); // For BY CONTENT or BY VALUE
     }
-
-    public void setResolvedValue(String value) {
-        // Only valid for BY REFERENCE or internal temp for BY VALUE
-        callerEntry.setValue(value);
-    }
 }

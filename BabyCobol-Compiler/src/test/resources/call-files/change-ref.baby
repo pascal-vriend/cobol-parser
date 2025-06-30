@@ -1,0 +1,8 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHANGE-REF.
+       DATA DIVISION.
+       01 Z PICTURE IS 9.
+       PROCEDURE DIVISION USING BY REFERENCE Z.
+           MOVE 7 TO Z.
+           DISPLAY "value inside callee: " Z.
+           STOP.
