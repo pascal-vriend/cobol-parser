@@ -1,0 +1,8 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TRY-WRITE-VALUE.
+       DATA DIVISION.
+       01 W PICTURE IS 9.
+       PROCEDURE DIVISION USING BY VALUE W.
+           MOVE 9 TO W.
+           DISPLAY "value inside callee " W.
+           STOP.

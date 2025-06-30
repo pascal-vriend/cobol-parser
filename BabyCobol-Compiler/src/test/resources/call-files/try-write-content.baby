@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TRY-WRITE-CONTENT.
+       DATA DIVISION.
+       01 Y PICTURE IS 9.
+       PROCEDURE DIVISION USING BY CONTENT Y.
+           SIGNAL ILLEGAL-MOVE ON ERROR.
+           MOVE 9 TO Y.
+           DISPLAY "value inside callee: " Y.
+           STOP.
+       ILLEGAL-MOVE.
+           DISPLAY "Illegally altered value
+      -    of Y used by content".
