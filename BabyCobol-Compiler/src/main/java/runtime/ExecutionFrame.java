@@ -11,10 +11,11 @@ public class ExecutionFrame {
     public int executionIndex;
     public int rangeIndex;
     public boolean allowFallthrough;
+    public boolean skipToNextSentence = false;
 
     public ExecutionFrame(String paragraph, int statementIndex, boolean returnAfter,
                           Set<String> range, int performCount, int performIndex, int rangeIndex,
-                          boolean allowFallthrough) {
+                          boolean allowFallthrough, boolean skipToNextSentence) {
         this.paragraph = paragraph;
         this.statementIndex = statementIndex;
         this.returnAfter = returnAfter;
@@ -23,6 +24,7 @@ public class ExecutionFrame {
         this.executionIndex = performIndex;
         this.rangeIndex = rangeIndex;
         this.allowFallthrough = allowFallthrough;
+        this.skipToNextSentence = skipToNextSentence;
     }
 }
 

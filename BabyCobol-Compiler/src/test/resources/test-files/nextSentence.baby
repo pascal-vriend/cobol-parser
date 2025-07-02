@@ -1,0 +1,27 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PictureDemo.
+
+       DATA DIVISION.
+       01 X PICTURE IS 9.
+
+       PROCEDURE DIVISION.
+       PARA-FIRST.
+           ACCEPT X.
+           DISPLAY "Before condition check.".
+           IF X > 5 THEN
+               NEXT SENTENCE
+           END
+           DISPLAY "This only shows if X <= 5.".
+           DISPLAY "This always shows.".
+
+       PARA-SECOND.
+           DISPLAY "Second paragraph begins.".
+           NEXT SENTENCE
+           DISPLAY "Dead code. This will not be executed.".
+           NEXT SENTENCE.
+           DISPLAY "More dead code.".
+
+
+
+       PARA-THIRD.
+           DISPLAY "Third paragraph reached.".

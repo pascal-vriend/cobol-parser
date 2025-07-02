@@ -100,7 +100,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     public void execute(String startParagraph, boolean fallThrough) {
         List<String> singleParagraphRange = List.of(startParagraph);
         callStack.push(new ExecutionFrame(startParagraph, 0, false,
-                                          new LinkedHashSet<>(singleParagraphRange), 1, 0, 0, fallThrough));
+                                          new LinkedHashSet<>(singleParagraphRange), 1, 0, 0, fallThrough, false));
 
         callStackLoop:
         while (!callStack.isEmpty()) {
@@ -143,16 +143,63 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 BabyCobolParser.StatementContext stmt = statements.get(index);
 
                 if (stmt.ifStatement() != null) {
-                    List<BabyCobolParser.StatementContext> inlined = handleIf(stmt.ifStatement());
-                    // Insert just after current `index`
-                    statements.addAll(index + 1, inlined);
-                    index++; // move to first of inlined block
-                    continue; // jump to new logic
+                    BabyCobolParser.IfStatementContext ifCtx = stmt.ifStatement();
+                    boolean condition = evaluateBooleanExpr(ifCtx.booleanExpr());
+
+                    // Assume extractStatements fills the then/else lists
+                    extractStatements(ifCtx);
+
+                    List<BabyCobolParser.StatementContext> branch =
+                            condition ? ifCtx.thenStatements : ifCtx.elseStatements;
+
+                    for (BabyCobolParser.StatementContext innerStmt : branch) {
+                        if (innerStmt.nextSentenceStatement() != null) {
+                            List<BabyCobolParser.SentenceContext> sentences = paragraphSentences.get(currentParagraph);
+                            int currentSentenceIndex = getSentenceIndexForStatement(stmt, sentences);
+
+                            if (currentSentenceIndex >= 0 && currentSentenceIndex + 1 < sentences.size()) {
+                                BabyCobolParser.SentenceContext nextSentence = sentences.get(currentSentenceIndex + 1);
+                                List<BabyCobolParser.StatementContext> nextStmts = nextSentence.statement();
+
+                                if (!nextStmts.isEmpty()) {
+                                    Integer nextIndex = paragraphBodies.get(currentParagraph) != null
+                                            ? paragraphBodies.get(currentParagraph).indexOf(nextStmts.get(0))
+                                            : null;
+
+                                    if (nextIndex != null && nextIndex >= 0) {
+                                        frame.skipToNextSentence = true;
+                                        callStack.push(new ExecutionFrame(
+                                                currentParagraph,
+                                                nextIndex,
+                                                frame.returnAfter,
+                                                frame.range,
+                                                frame.executionCount,
+                                                frame.executionIndex,
+                                                frame.rangeIndex,
+                                                fallThrough,
+                                                false
+                                        ));
+                                        finishedParagraph = false;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            // If no valid next sentence: continue
+                        } else {
+                            visit(innerStmt);
+                        }
+                    }
+
+                    index++;
+                    continue;
                 }
+
+
 
                 if (stmt.loopStatement() != null) {
                     callStack.push(new ExecutionFrame(currentParagraph, index + 1, frame.returnAfter,
-                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, fallThrough));
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, fallThrough, false));
                     handleLoop(stmt.loopStatement());
                     finishedParagraph = false;
                     break;
@@ -160,7 +207,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                 if (stmt.performStatement() != null) {
                     callStack.push(new ExecutionFrame(currentParagraph, index + 1, frame.returnAfter,
-                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, fallThrough));
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex, fallThrough, false));
                     handlePerform(stmt.performStatement());
                     finishedParagraph = false;
                     break;
@@ -173,7 +220,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                         loopCounters.remove(currentParagraph);
                         // Remove any other loop frames left on the stack
                         callStack.removeIf(f -> f.paragraph.equals(currentParagraph));
-                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false));
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false, false));
                         finishedParagraph = false;
                         break;
                     }
@@ -181,16 +228,16 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     if (frame.range != null && !frame.range.contains(target)) {
                         // go to outside of perform range
                         callStack.clear();
-                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, fallThrough));
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, fallThrough, false));
                     } else if (frame.range != null) {
                         // go to inside of perform range
                         callStack.push(new ExecutionFrame(
                                 target, 0, true, frame.range,
                                 frame.executionCount, frame.executionIndex,
-                                new ArrayList<>(frame.range).indexOf(target), false));
+                                new ArrayList<>(frame.range).indexOf(target), false, false));
                     } else {
                         // normal go to
-                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false));
+                        callStack.push(new ExecutionFrame(target, 0, false, null, 1, 0, 0, false, false));
                     }
                     finishedParagraph = false;
                     break;
@@ -209,7 +256,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                         if (currentSentenceIndex >= 0 && currentSentenceIndex + 1 < sentences.size()) {
                             BabyCobolParser.SentenceContext nextSentence = sentences.get(currentSentenceIndex + 1);
                             List<BabyCobolParser.StatementContext> nextStmts = nextSentence.statement();
-                            System.out.println("next statments: " + nextStmts);
 
                             if (!nextStmts.isEmpty()) {
                                 if (loopBodies.containsKey(currentParagraph)) {
@@ -224,6 +270,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                                         : null;
 
                                 if (nextIndex != null && nextIndex >= 0) {
+                                    frame.skipToNextSentence = true;
                                     callStack.push(new ExecutionFrame(
                                             currentParagraph,
                                             nextIndex,
@@ -232,7 +279,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                                             frame.executionCount,
                                             frame.executionIndex,
                                             frame.rangeIndex,
-                                            fallThrough
+                                            fallThrough,
+                                            false
                                     ));
                                     finishedParagraph = false;
                                     break;
@@ -247,8 +295,12 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 }
 
 
+                if (frame.skipToNextSentence) {
+                    break;
+                }
                 visit(stmt);
                 index++;
+
             }
 
             if (finishedParagraph && frame.returnAfter && !loopBodies.containsKey(frame.paragraph)) {
@@ -256,12 +308,12 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 if (frame.rangeIndex + 1 < rangeList.size()) {
                     String nextParagraph = rangeList.get(frame.rangeIndex + 1);
                     callStack.push(new ExecutionFrame(nextParagraph, 0, true,
-                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex + 1, false));
+                                                      frame.range, frame.executionCount, frame.executionIndex, frame.rangeIndex + 1, false, false));
                 } else {
                     if (frame.executionIndex + 1 < frame.executionCount) {
                         String firstParagraph = rangeList.get(0);
                         callStack.push(new ExecutionFrame(firstParagraph, 0, true,
-                                                          frame.range, frame.executionCount, frame.executionIndex + 1, 0, false));
+                                                          frame.range, frame.executionCount, frame.executionIndex + 1, 0, false, false));
                     } else {
                     }
                 }
@@ -287,7 +339,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
                 if (!done) {
                     callStack.push(new ExecutionFrame(loopId, 0, fallThrough,
-                                                      new LinkedHashSet<>(List.of(loopId)), Integer.MAX_VALUE, 0, 0, false));
+                                                      new LinkedHashSet<>(List.of(loopId)), Integer.MAX_VALUE, 0, 0, false, false));
                 } else {
                     loopBodies.remove(loopId);
                     loopConditions.remove(currentParagraph);
@@ -300,11 +352,44 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 if (currentIndex >= 0 && currentIndex + 1 < paragraphOrder.size()) {
                     String nextParagraph = paragraphOrder.get(currentIndex + 1);
                     callStack.push(new ExecutionFrame(nextParagraph, 0, false,
-                                                      new LinkedHashSet<>(List.of(nextParagraph)), 1, 0, 0, fallThrough));
+                                                      new LinkedHashSet<>(List.of(nextParagraph)), 1, 0, 0, fallThrough, false));
                 }
             }
         }
     }
+
+    private void extractStatements(BabyCobolParser.IfStatementContext ifCtx) {
+        List<BabyCobolParser.StatementContext> allStatements = ifCtx.statement();
+        ifCtx.thenStatements.clear();
+        ifCtx.elseStatements.clear();
+
+        // No ELSE? All statements belong to THEN
+        if (ifCtx.ELSE() == null) {
+            ifCtx.thenStatements.addAll(allStatements);
+            return;
+        }
+
+        boolean beforeElse = true;
+
+        for (ParseTree child : ifCtx.children) {
+            if (child == ifCtx.ELSE()) {
+                beforeElse = false;
+                continue;
+            }
+
+            if (child instanceof BabyCobolParser.StatementContext stmt) {
+                if (beforeElse) {
+                    ifCtx.thenStatements.add(stmt);
+                } else {
+                    ifCtx.elseStatements.add(stmt);
+                }
+            }
+        }
+    }
+
+
+
+
 
     private int getSentenceIndexForStatement(
             BabyCobolParser.StatementContext stmt,
@@ -418,7 +503,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
 
         // Push loop frame
         callStack.push(new ExecutionFrame(loopId, 0, true,
-                                          new LinkedHashSet<>(List.of(loopId)), 1, 0, 0, false));
+                                          new LinkedHashSet<>(List.of(loopId)), 1, 0, 0, false, false));
     }
 
 
@@ -438,7 +523,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
 
         // Push only the *first* perform iteration frame now
-        callStack.push(new ExecutionFrame(from, 0, true, rangeSet, times, 0, 0, false));
+        callStack.push(new ExecutionFrame(from, 0, true, rangeSet, times, 0, 0, false, false));
     }
 
 
