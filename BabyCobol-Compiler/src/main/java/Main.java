@@ -18,10 +18,13 @@ public class Main {
                        
                        DATA DIVISION.
                        01 X PICTURE IS 9.
+                       01 I PICTURE IS 9.
+                       01 LIMIT PICTURE IS 9.
                              
                        PROCEDURE DIVISION.
                        PARA-FIRST.
-                           ACCEPT X.
+                           MOVE 5 TO LIMIT.
+                           MOVE 6 TO X.
                            DISPLAY "Before condition check.".
                            IF X > 5 THEN
                                NEXT SENTENCE
@@ -34,12 +37,23 @@ public class Main {
                            NEXT SENTENCE
                            DISPLAY "Dead code. This will not be executed.".
                            NEXT SENTENCE.
-                           DISPLAY "More dead code.".
+                           DISPLAY "Displayed because of dot.".
                            
                            
                 
                        PARA-THIRD.
                            DISPLAY "Third paragraph reached.".
+                           LOOP
+                                VARYING I
+                                FROM 1
+                                TO LIMIT
+                                BY 1
+                                DISPLAY I
+                                NEXT SENTENCE
+                           END
+                           
+                           DISPLAY "AFTER LOOP: not 1-5".
+                           STOP.
                 """;
 
         //Preprocessing

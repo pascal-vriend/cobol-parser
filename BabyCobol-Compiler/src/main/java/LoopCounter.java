@@ -6,7 +6,7 @@ public class LoopCounter {
     public final String loopId;
     public final DataEntry variable;
     public final int from;
-    public final int to;
+    public int to;
     public final int by;
     public int current;
 
@@ -32,5 +32,13 @@ public class LoopCounter {
     public void reset() {
         current = from;
         variable.setValue(String.valueOf(current));
+    }
+
+    public int getFrom() {
+        return this.from;
+    }
+
+    public void setTo(int to) {
+        this.to = to;
     }
 }

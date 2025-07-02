@@ -253,18 +253,50 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                     if (sentences != null) {
                         int currentSentenceIndex = getSentenceIndexForStatement(stmt, sentences);
 
+                        boolean lastInSentence = false;
+                        for (BabyCobolParser.SentenceContext sentence : sentences) {
+                            if (sentence.statement().contains(stmt)) {
+                                int idx = sentence.statement().indexOf(stmt);
+                                if (idx == sentence.statement().size() - 1) {
+                                    lastInSentence = true;
+                                }
+                                break;
+                            }
+                        }
+
+                        if (lastInSentence) {
+                            boolean endedLoop = false;
+                            for (Map.Entry<String, List<BabyCobolParser.StatementContext>> entry : loopBodies.entrySet()) {
+                                String loopId = entry.getKey();
+                                List<BabyCobolParser.StatementContext> loopStmts = entry.getValue();
+
+                                for (int i = 0; i < loopStmts.size(); i++) {
+                                    BabyCobolParser.StatementContext loopStmt = loopStmts.get(i);
+
+                                    if (loopStmt.getStart().getLine() == stmt.getStart().getLine() &&
+                                            loopStmt.getStart().getCharPositionInLine() == stmt.getStart().getCharPositionInLine()) {
+
+                                        if (i == loopStmts.size() - 1) {
+                                            loopBodies.remove(loopId);
+                                            loopConditions.remove(loopId);
+                                            loopCounters.remove(loopId);
+                                            callStack.removeIf(f -> f.paragraph.equals(loopId));
+                                            endedLoop = true;
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+
+
+                        // Continue skipping to next sentence
                         if (currentSentenceIndex >= 0 && currentSentenceIndex + 1 < sentences.size()) {
                             BabyCobolParser.SentenceContext nextSentence = sentences.get(currentSentenceIndex + 1);
                             List<BabyCobolParser.StatementContext> nextStmts = nextSentence.statement();
 
                             if (!nextStmts.isEmpty()) {
-                                if (loopBodies.containsKey(currentParagraph)) {
-                                    loopBodies.remove(currentParagraph);
-                                    loopConditions.remove(currentParagraph);
-                                    loopCounters.remove(currentParagraph);
-                                    callStack.removeIf(f -> f.paragraph.equals(currentParagraph));
-                                }
-
                                 Integer nextIndex = paragraphBodies.get(currentParagraph) != null
                                         ? paragraphBodies.get(currentParagraph).indexOf(nextStmts.get(0))
                                         : null;
@@ -289,10 +321,10 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                         }
                     }
 
-                    // If no next sentence or any issue, just continue (no-op)
                     index++;
                     continue;
                 }
+
 
 
                 if (frame.skipToNextSentence) {
@@ -496,6 +528,21 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
                 body.add(elem.statement());
             }
         }
+
+        boolean endsWithNextSentence = false;
+        if (!body.isEmpty()) {
+            BabyCobolParser.StatementContext lastStmt = body.get(body.size() - 1);
+            if (lastStmt.nextSentenceStatement() != null) {
+                endsWithNextSentence = true;
+            }
+        }
+
+        if (endsWithNextSentence) {
+            for (LoopCounter c : counters) {
+                c.setTo(c.getFrom());
+            }
+        }
+
 
         loopBodies.put(loopId, body);
         loopCounters.put(loopId, counters);
