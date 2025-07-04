@@ -20,9 +20,13 @@ public class Main {
                        01 X PICTURE IS 9.
                        01 I PICTURE IS 9.
                        01 LIMIT PICTURE IS 9.
+                       COPY "duplicate.baby".
                              
                        PROCEDURE DIVISION.
                        COPY "copy.baby".
+                       
+                       PARA.
+                       DISPLAY X.
                 """;
 
         //Preprocessing

@@ -60,13 +60,26 @@ public class DataDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         DataEntry parent = parentStack.isEmpty() ? null : parentStack.peek();
 
 
-            entry.parent = parent;
-            if (parent != null) {
-                parent.children.add(entry);
-            } else {
-                dataEntries.add(entry);
+        entry.parent = parent;
+
+// Check for duplicates at the same level under the same parent
+        List<DataEntry> siblings = (parent != null) ? parent.children : dataEntries;
+        String entryNameUpper = entry.name.toUpperCase();
+        for (DataEntry sibling : siblings) {
+            if (sibling.name.equalsIgnoreCase(entry.name)) {
+                throw new RuntimeException("Duplicate data entry name '" + entry.name +
+                        "' found at level " + entry.level +
+                        " under parent " + (parent != null ? parent.name : "ROOT"));
             }
-            parentStack.push(entry);
+        }
+
+        if (parent != null) {
+            parent.children.add(entry);
+        } else {
+            dataEntries.add(entry);
+        }
+        parentStack.push(entry);
+
 
 
         return null;
