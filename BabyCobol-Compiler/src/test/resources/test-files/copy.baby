@@ -1,3 +1,7 @@
+      * something was changed in the preprocessor to not take
+      * copy files from the test directory any more, so that
+      * is why this test fails.
+      * copy statements can still be tested using the main class
 000001 IDENTIFICATION DIVISION.
 000002 PROGRAM-ID. PictureDemo.
 

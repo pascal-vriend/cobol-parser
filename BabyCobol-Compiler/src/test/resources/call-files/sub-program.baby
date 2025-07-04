@@ -14,10 +14,10 @@
            ADD 5 TO CONTENT-ARG.
            SIGNAL ILLEGAL-MOVE ON ERROR.
            ADD 5 TO VALUE-ARG.
-           SIGNAL OFF.
+           SIGNAL OFF ON ERROR.
            DISPLAY "Inside sub:".
            DISPLAY "REF=" REF-ARG "
       -    CONTENT=" CONTENT-ARG " VALUE=" VALUE-ARG.
            STOP.
-      ILLEGAL-MOVE.
-          DISPLAY "Cannot modify an entry used by value".
+       ILLEGAL-MOVE.
+           DISPLAY "Cannot modify an entry used by value".
