@@ -1,0 +1,38 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ArithmeticCorresponding.
+
+       DATA DIVISION.
+       01 REC1.
+          05 A       PICTURE IS 99.
+          05 B       PICTURE IS 99.
+       01 REC2.
+          05 A       PICTURE IS 99.
+          05 B       PICTURE IS 99.
+
+       PROCEDURE DIVISION.
+           MOVE 10 TO A OF REC1.
+           MOVE 20 TO B OF REC1.
+           MOVE 5 TO A OF REC2.
+           MOVE 3 TO B OF REC2.
+
+           ADD REC2 TO REC1.
+           DISPLAY "After ADD CORRESPONDING:".
+           DISPLAY "A OF REC1 = " A OF REC1.
+           DISPLAY "B OF REC1 = " B OF REC1.
+
+           SUBTRACT REC2 FROM REC1.
+           DISPLAY "After SUBTRACT CORRESPONDING:".
+           DISPLAY "A OF REC1 = " A OF REC1.
+           DISPLAY "B OF REC1 = " B OF REC1.
+
+           MULTIPLY REC2 BY REC1 GIVING REC1.
+           DISPLAY "After MULTIPLY CORRESPONDING:".
+           DISPLAY "A OF REC1 = " A OF REC1.
+           DISPLAY "B OF REC1 = " B OF REC1.
+
+           DIVIDE REC1 INTO REC2 GIVING REC1.
+           DISPLAY "After DIVIDE CORRESPONDING:".
+           DISPLAY "A OF REC1 = " A OF REC1.
+           DISPLAY "B OF REC1 = " B OF REC1.
+
+           STOP.
