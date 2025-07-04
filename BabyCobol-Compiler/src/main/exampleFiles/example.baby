@@ -1,0 +1,5 @@
+        MOVE 1 TO I.
+        MOVE 5 TO X.
+        ADD 3 TO I.
+        DISPLAY X.
+        DISPLAY I.

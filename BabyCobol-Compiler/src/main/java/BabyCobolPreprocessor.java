@@ -10,6 +10,7 @@ import java.util.regex.*;
 
 public class BabyCobolPreprocessor {
 
+
     private static class BabyCobolLine {
         int lineNumber;
         String rawLine;
@@ -45,12 +46,10 @@ public class BabyCobolPreprocessor {
                 if (cl.contMarker == '*') { // skip comment lines
                     continue;
                 }
-                else if (cl.contMarker == ' ' | cl.contMarker == '-'){
+                else {
                     cobolLines.add(cl);
                 }
-                else {
-                    throw new ParseError("unrecognized line status indicator: " + cl.rawLine);
-                }
+
             }
         }
 
@@ -64,7 +63,6 @@ public class BabyCobolPreprocessor {
                 "DATE-WRITTEN.", "DATE-COMPILED.", "SECURITY.", "PICTURE", "COPY"
         );
 
-        //System.out.println("preprocessed lines:");
         StringBuilder logicalLine = new StringBuilder();
 
         for (BabyCobolLine cl : cobolLines) {
@@ -166,11 +164,11 @@ public class BabyCobolPreprocessor {
 
 
     public static String handleCopyStatement(String codeLine, String baseDir) throws IOException {
-        // Match: COPY "file" [REPLACING ===X=== BY ===Y=== ...].
         Pattern pattern = Pattern.compile(
-                "COPY\\s+\"([^\"]+)\"(\\s+REPLACING\\s+(===\\w+===\\s+BY\\s+===\\w+===\\s*)+)?\\.",
+                "COPY\\s+\"([^\"]+?)\"(\\s+REPLACING\\s+(===\\w+===\\s+BY\\s+===\\w+===\\s*)+)?\\s*\\.",
                 Pattern.CASE_INSENSITIVE
         );
+
 
         Matcher matcher = pattern.matcher(codeLine.trim());
 
@@ -179,23 +177,17 @@ public class BabyCobolPreprocessor {
         }
 
         String fileName = matcher.group(1);
-        System.out.println("filename: " + fileName);
-        String replacingClause = matcher.group(2); // May be null
+        String replacingClause = matcher.group(2); // optional
 
-        String resourcePath = "copy-files/" + fileName;
-        URL resource = Thread.currentThread().getContextClassLoader().getResource(resourcePath);
-
-        if (resource == null) {
-            throw new IOException("Included COPY file not found in test resources: " + resourcePath);
+        // Build full file path using baseDir
+        Path includePath = Paths.get(baseDir).resolve(fileName);
+        if (!Files.exists(includePath)) {
+            throw new IOException("COPY file not found: " + includePath);
         }
 
-        Path includePath;
-        try {
-            includePath = Paths.get(resource.toURI());
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
-        String fileContent = Files.readString(includePath);
+        String fileRawContent = Files.readString(includePath);
+        String fileContent = preprocess(fileRawContent);  // Recursively preprocess the included file
+
 
         if (replacingClause != null) {
             Matcher replaceMatcher = Pattern.compile("===(\\w+)===" + "\\s+BY\\s+" + "===(\\w+)===").matcher(replacingClause);
@@ -208,4 +200,5 @@ public class BabyCobolPreprocessor {
 
         return fileContent;
     }
+
 }

@@ -22,38 +22,7 @@ public class Main {
                        01 LIMIT PICTURE IS 9.
                              
                        PROCEDURE DIVISION.
-                       PARA-FIRST.
-                           MOVE 5 TO LIMIT.
-                           MOVE 6 TO X.
-                           DISPLAY "Before condition check.".
-                           IF X > 5 THEN
-                               NEXT SENTENCE
-                           END
-                           DISPLAY "This only shows if X <= 5.".
-                           DISPLAY "This always shows.".
-                
-                       PARA-SECOND.
-                           DISPLAY "Second paragraph begins.".
-                           NEXT SENTENCE
-                           DISPLAY "Dead code. This will not be executed.".
-                           NEXT SENTENCE.
-                           DISPLAY "Displayed because of dot.".
-                           
-                           
-                
-                       PARA-THIRD.
-                           DISPLAY "Third paragraph reached.".
-                           LOOP
-                                VARYING I
-                                FROM 1
-                                TO LIMIT
-                                BY 1
-                                DISPLAY I
-                                NEXT SENTENCE
-                           END
-                           
-                           DISPLAY "AFTER LOOP: not 1-5".
-                           STOP.
+                       COPY "copy.baby".
                 """;
 
         //Preprocessing
