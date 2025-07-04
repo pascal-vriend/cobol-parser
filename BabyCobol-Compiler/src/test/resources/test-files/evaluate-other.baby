@@ -1,0 +1,21 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TESTOTHER.
+       DATA DIVISION.
+       01 A PICTURE IS 9.
+       01 B PICTURE IS 9.
+       01 C PICTURE IS 9.
+       PROCEDURE DIVISION.
+           MOVE 1 TO A.
+           MOVE 2 TO B.
+           MOVE 3 TO C.
+
+           EVALUATE A + B ALSO C * 2
+               WHEN 5 ALSO 7
+                   DISPLAY "Wrong"
+               WHEN 6 ALSO 8
+                   DISPLAY "Still wrong"
+               WHEN OTHER
+                   DISPLAY "Correct fallback"
+           END.
+
+           STOP.

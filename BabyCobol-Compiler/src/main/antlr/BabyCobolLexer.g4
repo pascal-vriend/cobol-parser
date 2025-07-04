@@ -31,6 +31,11 @@ LT      : '<';
 GTE     : '>=';
 LTE     : '<=';
 
+// ----- Infix Operators -----
+PLUS  : '+' ;
+MINUS : '-' ;
+STAR  : '*' ;
+SLASH : '/' ;
 
 // Keywords
 PROCEDURE: 'PROCEDURE';
@@ -89,8 +94,8 @@ MULTIPLY : 'MULTIPLY';
 SUBTRACT : 'SUBTRACT';
 FROM     : 'FROM';
 EVALUATE : 'EVALUATE';
-END_EVALUATE : 'END-EVALUATE';
 WHEN     : 'WHEN';
+OTHER    : 'OTHER';
 
 LOOP     : 'LOOP';
 VARYING  : 'VARYING';

@@ -1,0 +1,21 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TESTEVAL.
+       DATA DIVISION.
+       01 A PICTURE IS 9.
+       01 B PICTURE IS 9.
+       01 C PICTURE IS 9.
+       PROCEDURE DIVISION.
+           MOVE 2 TO A.
+           MOVE 3 TO B.
+           MOVE 5 TO C.
+
+           EVALUATE A + B ALSO C - 2
+               WHEN 5 ALSO 3
+                   DISPLAY "Match 1"
+               WHEN 4 THROUGH 6 ALSO 2 THROUGH 4
+                   DISPLAY "Match 2"
+               WHEN OTHER
+                   DISPLAY "No match"
+           END.
+
+           STOP.

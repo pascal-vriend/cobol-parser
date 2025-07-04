@@ -1,4 +1,5 @@
 import model.OperandValue;
+import model.Range;
 import runtime.ArgumentBinding;
 import runtime.CallSignatureEntry;
 import java.util.*;
@@ -468,11 +469,6 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
-    private List<BabyCobolParser.StatementContext> handleIf(BabyCobolParser.IfStatementContext ctx) {
-        boolean cond = evaluateBooleanExpr(ctx.booleanExpr());
-        return cond ? ctx.thenStatements : ctx.elseStatements;
-    }
-
 
     private void handleLoop(BabyCobolParser.LoopStatementContext loopStmt) {
         List<BabyCobolParser.StatementContext> body = new ArrayList<>();
@@ -572,6 +568,7 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         // Push only the *first* perform iteration frame now
         callStack.push(new ExecutionFrame(from, 0, true, rangeSet, times, 0, 0, false, false));
     }
+
 
 
 
@@ -743,6 +740,116 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
     }
 
 
+    @Override
+    public Void visitEvaluateStatement(BabyCobolParser.EvaluateStatementContext ctx) {
+        // Evaluate the main EVALUATE condition(s)
+        System.out.println("Evaluating main EVALUATE conditions:");
+        Object mainResult = evaluateAnyExpression(ctx.evalCondition);
+        System.out.println("Result: " + mainResult);
+
+        List<Object> alsoResults = new ArrayList<>();
+        if (ctx.alsoConditions != null) {
+            for (BabyCobolParser.AnyExpressionContext alsoExpr : ctx.alsoConditions) {
+                Object alsoResult = evaluateAnyExpression(alsoExpr);
+                System.out.println("ALSO condition result: " + alsoResult);
+                alsoResults.add(alsoResult);
+            }
+        }
+
+        boolean matched = false;
+
+        for (BabyCobolParser.WhenClauseWithStatementsContext whenWithStmtCtx : ctx.whenClauseWithStatements()) {
+            BabyCobolParser.WhenClauseContext whenCtx = whenWithStmtCtx.whenClause();
+
+            if (whenCtx.OTHER() != null) {
+                // Only run WHEN OTHER if no previous match
+                if (!matched) {
+                    System.out.println("WHEN OTHER clause (no conditions to evaluate).");
+                    for (BabyCobolParser.StatementContext stmtCtx : whenWithStmtCtx.statement()) {
+                        visit(stmtCtx);
+                    }
+                    matched = true;
+                    break;
+                }
+            } else {
+                // Evaluate WHEN conditions
+                List<Object> whenCondResults = new ArrayList<>();
+                for (BabyCobolParser.WhenExpressionContext whenExprCtx : whenCtx.whenConditions) {
+                    Object whenCondResult = evaluateAnyExpression(whenExprCtx.fromExpression);
+                    System.out.println("WHEN condition result: " + whenCondResult);
+                    whenCondResults.add(whenCondResult);
+                }
+
+                // Evaluate ALSO conditions on WHEN clause
+                List<Object> alsoWhenResults = new ArrayList<>();
+                if (whenCtx.alsoConditions != null) {
+                    for (BabyCobolParser.WhenExpressionContext alsoWhenExpr : whenCtx.alsoConditions) {
+                        Object alsoWhenResult = evaluateAnyExpression(alsoWhenExpr.fromExpression);
+                        System.out.println("ALSO WHEN condition result: " + alsoWhenResult);
+                        alsoWhenResults.add(alsoWhenResult);
+                    }
+                }
+
+                // Now compare mainResult(s) with whenCondResults and alsoResults with alsoWhenResults
+                boolean conditionsMatch = compareEvaluateConditions(mainResult, alsoResults, whenCondResults, alsoWhenResults);
+
+                if (conditionsMatch) {
+                    // Execute statements for this WHEN clause
+                    for (BabyCobolParser.StatementContext stmtCtx : whenWithStmtCtx.statement()) {
+                        visit(stmtCtx);
+                    }
+                    matched = true;
+                    break;  // stop after first match
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private boolean compareEvaluateConditions(
+            Object mainResult,
+            List<Object> alsoResults,
+            List<Object> whenCondResults,
+            List<Object> alsoWhenResults
+    ) {
+        // Compare mainResult with the first WHEN condition (should always be present)
+        if (whenCondResults.isEmpty()) {
+            return false; // no WHEN condition? no match
+        }
+
+        if (!matches(mainResult, whenCondResults.get(0))) {
+            return false; // main condition does not match
+        }
+
+        // Check ALSO conditions count first
+        if (alsoResults.size() != alsoWhenResults.size()) {
+            return false; // mismatch in ALSO condition count
+        }
+
+        // Compare each ALSO condition result pair
+        for (int i = 0; i < alsoResults.size(); i++) {
+            if (!matches(alsoResults.get(i), alsoWhenResults.get(i))) {
+                return false; // one ALSO condition did not match
+            }
+        }
+
+        // All matched
+        return true;
+    }
+
+    private boolean matches(Object value, Object condition) {
+        if (condition instanceof Range) {
+            if (!(value instanceof Comparable)) {
+                return false;
+            }
+            return ((Range) condition).contains((Comparable) value);
+        } else {
+            return condition.equals(value);
+        }
+    }
+
+
 
     /**
      * Visit the call statement. It first parses and compiles the callee program.
@@ -895,6 +1002,8 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
         }
         return null;
     }
+
+
 
     /**
      * Visits an arithmetic statement. First checks what operation is used. Then it extracts operands
@@ -1594,4 +1703,54 @@ public class ProcedureDivisionVisitor extends BabyCobolParserBaseVisitor<Void> {
             default -> throw new RuntimeException("Unsupported relOp: " + op);
         };
     }
+
+
+    public Object evaluateAnyExpression(BabyCobolParser.AnyExpressionContext ctx) {
+        // Evaluate the first atomic as string and try parse int inline
+        String leftStr = resolveAtomicToString(ctx.atomic(0));
+        Integer leftInt = null;
+        try {
+            leftInt = Integer.parseInt(leftStr);
+        } catch (NumberFormatException ignored) {
+        }
+
+        Object result = leftInt != null ? leftInt : leftStr;
+
+        for (int i = 0; i < ctx.op.size(); i++) {
+            String operator = ctx.op.get(i).getText();
+            String rightStr = resolveAtomicToString(ctx.atomic(i + 1));
+            Integer rightInt = null;
+            try {
+                rightInt = Integer.parseInt(rightStr);
+            } catch (NumberFormatException ignored) {
+            }
+
+            if (result instanceof Integer leftVal && rightInt != null) {
+                result = applyOperator(leftVal, operator, rightInt);
+            } else {
+                // Treat both operands as strings, only support '+' for concatenation
+                if (!operator.equals("+")) {
+                    throw new RuntimeException("Unsupported operator '" + operator + "' for string operands");
+                }
+                result = result.toString() + rightStr;
+            }
+        }
+
+        System.out.println("Evaluated expression result: " + result);
+        return result;
+    }
+
+    private int applyOperator(int left, String op, int right) {
+        return switch (op) {
+            case "+" -> left + right;
+            case "-" -> left - right;
+            case "*" -> left * right;
+            case "/" -> {
+                if (right == 0) throw new ArithmeticException("Division by zero");
+                yield left / right;
+            }
+            default -> throw new RuntimeException("Unsupported operator: " + op);
+        };
+    }
+
 }

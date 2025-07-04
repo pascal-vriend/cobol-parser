@@ -262,12 +262,33 @@ arithmeticStatement
     | SUBTRACT (qualifiedName|NUMBER)+ FROM (qualifiedName|NUMBER)+ (GIVING qualifiedName)*
     ;
 
+
+// evaluate statement parsing:
 evaluateStatement
-    : EVALUATE atomic (evaluateBranch)+ END_EVALUATE
+    : EVALUATE
+        evalCondition=anyExpression (ALSO alsoConditions+=anyExpression)*
+        whenClauseWithStatements+
+      END
     ;
 
-evaluateBranch
-    : WHEN atomic (statement)+
+whenClauseWithStatements
+    : whenClause statement+
+    ;
+
+whenClause
+    : WHEN (
+        whenConditions+=whenExpression+ (ALSO alsoConditions+=whenExpression+)*
+      | OTHER
+      )
+    ;
+
+
+whenExpression
+    : fromExpression=anyExpression (THROUGH throughExpression=anyExpression)?
+    ;
+
+anyExpression
+    : atomic (op+=(STAR | SLASH | PLUS | MINUS) atomic)*
     ;
 
 loopStatement
